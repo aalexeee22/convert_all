@@ -26,7 +26,9 @@ Sunt necesare Python 3.11 sau mai nou și Node.js 22.12 sau mai nou. Internetul 
 - **`start.bat`** pornește aplicația din cod. Este util în timpul dezvoltării.
 - **`build.bat`** face aplicația finală în `dist\ConvertAll` și îi pune iconița pe desktop.
 
-Pentru alt calculator, copiați tot folderul `dist\ConvertAll` și deschideți acolo `Create desktop shortcut.bat`. Pe acel calculator nu trebuie instalat Python sau Node.js. Fereastra folosește Microsoft Edge WebView2, care vine cu Windows 11 și există pe majoritatea calculatoarelor cu Windows 10.
+Pentru alt calculator, copiați tot folderul `dist\ConvertAll` și deschideți acolo `Create desktop shortcut.bat`. Pe acel calculator nu trebuie instalat Python sau Node.js.
+
+**Cerințe:** Windows 10 versiunea 1709 sau mai nou, pe 64 de biți, [.NET Framework 4.7.2](https://dotnet.microsoft.com/download/dotnet-framework/net48) sau mai nou și [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 le are pe toate. Pe un Windows 10 vechi, aplicația spune la pornire ce lipsește și deschide pagina de descărcare.
 
 Aplicația nu este semnată digital, deci Windows poate afișa un avertisment la prima pornire: „More info”, apoi „Run anyway”.
 

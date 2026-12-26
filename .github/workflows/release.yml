@@ -92,6 +92,16 @@ jobs:
           python -m PyInstaller --noconfirm --log-level WARN --distpath dist --workpath "$RUNNER_TEMP/build" installer/convert_all.spec
           cp user_manual.md "installer/Create desktop shortcut.bat" dist/ConvertAll/
           7z a -bso0 "ConvertAll-$VERSION-windows.zip" ./dist/ConvertAll
+      - name: Verifică dacă pachetul pornește, chiar marcat ca descărcat de pe internet
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/ConvertAll/_internal -Recurse -Filter *.dll |
+            Where-Object FullName -Match 'pythonnet|clr_loader|webview' |
+            ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`nZoneId=3" }
+          $app = Start-Process dist/ConvertAll/ConvertAll.exe -ArgumentList '--check' -PassThru
+          $null = $app.Handle  # altfel codul de ieșire nu se mai poate citi
+          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'Aplicația nu a răspuns în două minute.' }
+          if ($app.ExitCode -ne 0) { throw "Aplicația nu pornește: cod $($app.ExitCode)." }
       - name: Publică versiunea
         env:
           GH_TOKEN: ${{ github.token }}

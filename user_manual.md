@@ -10,6 +10,8 @@ Faceți dublu clic pe iconița **Convert All** de pe desktop: un pătrat albastr
 
 **Dacă apare „Windows protected your PC”:** Windows afișează mesajul pentru aplicațiile pe care nu le cunoaște. Dacă aplicația provine de la o persoană de încredere, apăsați **More info**, apoi **Run anyway**.
 
+**Pe un calculator mai vechi:** este necesar Windows 10 versiunea 1709 sau mai nou, pe 64 de biți. Dacă lipsește o componentă Microsoft, aplicația afișează numele ei și deschide pagina de descărcare. Instalați componenta, reporniți calculatorul și deschideți din nou aplicația.
+
 ## Conversia unui fișier
 
 1. **Trageți fișierul** în fereastră sau faceți clic pe zona mare pentru a-l selecta. Se pot adăuga mai multe fișiere deodată.

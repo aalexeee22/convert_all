@@ -1,5 +1,6 @@
 # Rețeta de împachetare. Se rulează prin build.bat sau build.sh.
 import importlib.util
+import shutil
 import sys
 from pathlib import Path
 
@@ -40,5 +41,7 @@ exe = EXE(
     console=False,
 )
 bundle = COLLECT(exe, analysis.binaries, analysis.datas, name="ConvertAll")
+if sys.platform == "win32":
+    shutil.copy(root / "installer" / "ConvertAll.exe.config", Path(DISTPATH) / "ConvertAll")
 if sys.platform == "darwin":
     BUNDLE(bundle, name="Convert All.app", icon=icon, bundle_identifier="local.convertall")

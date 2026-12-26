@@ -26,7 +26,9 @@ Sono necessari Python 3.11 o più recente e Node.js 22.12 o più recente. Intern
 - **`start.bat`** avvia l’applicazione dal codice. È utile durante lo sviluppo.
 - **`build.bat`** crea l’applicazione finale in `dist\ConvertAll` e ne mette l’icona sul desktop.
 
-Per un altro computer, copiare tutta la cartella `dist\ConvertAll` e aprire lì `Create desktop shortcut.bat`. Su quel computer non servono Python o Node.js. La finestra usa Microsoft Edge WebView2, incluso in Windows 11 e presente sulla maggior parte dei computer con Windows 10.
+Per un altro computer, copiare tutta la cartella `dist\ConvertAll` e aprire lì `Create desktop shortcut.bat`. Su quel computer non servono Python o Node.js.
+
+**Requisiti:** Windows 10 versione 1709 o più recente, a 64 bit, [.NET Framework 4.7.2](https://dotnet.microsoft.com/download/dotnet-framework/net48) o più recente e [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 li include tutti. Su un vecchio Windows 10, l’applicazione indica all’avvio che cosa manca e apre la pagina di download.
 
 L’applicazione non è firmata digitalmente, quindi Windows può mostrare un avviso al primo avvio: “More info”, poi “Run anyway”.
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import webview
 from webview.dom import DOMEventHandler
 
+import windows
 from convertor.api import Api
 
 APP_NAME = "Convert All"
@@ -24,6 +25,9 @@ def main() -> None:
     page = interface_path()
     if not dev and not page.is_file():
         sys.exit("Interfata nu este construita. Ruleaza start.bat sau: cd frontend && npm install && npm run build")
+
+    if sys.platform == "win32" and not windows.is_ready():
+        sys.exit(1)
 
     api = Api()
     window = webview.create_window(
@@ -43,4 +47,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    # Folosit la publicare: verifică dacă pachetul pornește, fără să deschidă fereastra.
+    if "--check" in sys.argv:
+        sys.exit(0 if windows.loads_dotnet() else 1)
     main()

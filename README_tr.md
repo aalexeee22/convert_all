@@ -26,7 +26,9 @@ Python 3.11 veya üzeri ile Node.js 22.12 veya üzeri gerekir. İnternet yalnız
 - **`start.bat`** uygulamayı kaynak koddan başlatır. Geliştirme sırasında kullanışlıdır.
 - **`build.bat`** son uygulamayı `dist\ConvertAll` klasöründe oluşturur ve simgesini masaüstüne koyar.
 
-Başka bir bilgisayar için `dist\ConvertAll` klasörünün tamamını kopyalayın ve orada `Create desktop shortcut.bat` dosyasını açın. O bilgisayarda Python veya Node.js gerekmez. Pencere, Windows 11 ile gelen ve Windows 10 bilgisayarların çoğunda bulunan Microsoft Edge WebView2’yi kullanır.
+Başka bir bilgisayar için `dist\ConvertAll` klasörünün tamamını kopyalayın ve orada `Create desktop shortcut.bat` dosyasını açın. O bilgisayarda Python veya Node.js gerekmez.
+
+**Gereksinimler:** 64 bit Windows 10 sürüm 1709 veya üzeri, [.NET Framework 4.7.2](https://dotnet.microsoft.com/download/dotnet-framework/net48) veya üzeri ve [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 bunların hepsini içerir. Eski bir Windows 10’da uygulama, açılışta neyin eksik olduğunu bildirir ve indirme sayfasını açar.
 
 Uygulama dijital olarak imzalı değildir, bu nedenle Windows ilk açılışta uyarı gösterebilir: “More info”, ardından “Run anyway”.
 
