@@ -1,0 +1,227 @@
+.page {
+  box-sizing: border-box;
+  max-width: 880px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px 32px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-actions .ant-select {
+  width: 116px;
+}
+
+header h1 {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 650;
+}
+
+header p {
+  margin: 0;
+  color: #5b6475;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.drop {
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  border: 2px dashed #b9c4dd;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.drop:hover,
+.drop:focus-visible,
+.drop-active {
+  border-color: #2f54eb;
+  background: #f0f4ff;
+  outline: none;
+}
+
+.drop .anticon {
+  font-size: 48px;
+  color: #2f54eb;
+}
+
+.drop strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.drop span:not(.anticon) {
+  color: #5b6475;
+  font-size: 13px;
+}
+
+.drop-small {
+  flex: none;
+  min-height: 0;
+  flex-direction: row;
+  padding: 18px;
+}
+
+.drop-small .anticon {
+  font-size: 18px;
+}
+
+.drop-small strong {
+  font-size: 15px;
+}
+
+.cards {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  padding: 14px 16px;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-icon {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.card-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.card-name span {
+  color: #5b6475;
+  font-size: 12px;
+}
+
+.card-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5b6475;
+}
+
+.card-target .ant-select {
+  width: 96px;
+}
+
+.card-note {
+  margin: 0;
+  color: #5b6475;
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.save-to {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.save-to > span:not(.anticon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clean {
+  flex-basis: 100%;
+}
+
+.engines {
+  flex-basis: 100%;
+  margin: 0;
+  color: #5b6475;
+  font-size: 12px;
+}
+
+.help h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.help ol {
+  margin: 0 0 24px;
+  padding-left: 20px;
+}
+
+.help li {
+  margin-bottom: 8px;
+}
+
+.help-note {
+  margin: 20px 0 0;
+  color: #5b6475;
+}

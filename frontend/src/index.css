@@ -1,0 +1,7 @@
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #1f2430;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  user-select: none;
+}

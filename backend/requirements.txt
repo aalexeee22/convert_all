@@ -1,0 +1,9 @@
+pywebview==6.2.1; sys_platform != "linux"
+pywebview[qt]==6.2.1; sys_platform == "linux"
+pywin32>=312; sys_platform == "win32"
+dxpdf==0.8.1
+pdf2docx==0.5.13
+# pdf2docx folosește încă API-ul vechi "fitz", pe care versiunile noi îl vor elimina.
+PyMuPDF==1.26.7
+pypandoc_binary==1.17
+imageio-ffmpeg>=0.7.0

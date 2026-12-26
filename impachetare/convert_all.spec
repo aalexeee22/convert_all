@@ -1,0 +1,40 @@
+# Rețeta de împachetare. Se rulează prin impacheteaza.bat sau impacheteaza.sh.
+import importlib.util
+import sys
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_data_files
+
+root = Path(SPECPATH).parent
+icon = str(root / "impachetare" / ("icon.icns" if sys.platform == "darwin" else "icon.ico"))
+
+pandoc = "pandoc.exe" if sys.platform == "win32" else "pandoc"
+pandoc_dir = Path(importlib.util.find_spec("pypandoc").origin).parent / "files"
+
+analysis = Analysis(
+    [str(root / "backend" / "main.py")],
+    pathex=[str(root / "backend")],
+    binaries=[(str(pandoc_dir / pandoc), "pypandoc/files")],
+    datas=[
+        (str(root / "frontend" / "dist"), "interfata"),
+        # Cu fișierele .py, ca să existe folderul docx/parts, prin care python-docx își caută șabloanele.
+        *collect_data_files("docx", include_py_files=True),
+        (str(root / "backend/convertor/markdown.lua"), "convertor"),
+        (str(root / "backend/convertor/reference.docx"), "convertor"),
+    ],
+    # Importate doar când e nevoie de ele, în procesul separat de conversie.
+    hiddenimports=["dxpdf", "pdf2docx", "docx"]
+    + (["win32com.client", "pythoncom", "pywintypes"] if sys.platform == "win32" else []),
+    excludes=["tkinter", "pytest"],
+)
+exe = EXE(
+    PYZ(analysis.pure),
+    analysis.scripts,
+    exclude_binaries=True,
+    name="ConvertAll",
+    icon=icon,
+    console=False,
+)
+bundle = COLLECT(exe, analysis.binaries, analysis.datas, name="ConvertAll")
+if sys.platform == "darwin":
+    BUNDLE(bundle, name="Convert All.app", icon=icon, bundle_identifier="local.convertall")
