@@ -2,7 +2,7 @@
 const ro = {
   tagline:
     'Trageți un fișier în fereastră și alegeți noul format. Toate datele rămân pe calculator.',
-  formats: 'PDF, Word, Excel, PowerPoint, text, imagini, audio și video',
+  formats: 'PDF, Word, Excel, PowerPoint, text, imagini, audio, video și arhive',
   dropHere: 'Eliberați fișierele aici',
   dropOrClick: 'Trageți fișiere aici sau faceți clic pentru selectare',
   supportedFiles: 'Fișiere acceptate',
@@ -50,7 +50,7 @@ const ro = {
     'Textul din imagini este recunoscut automat, în limba aleasă în aplicație și în engleză. Pentru un document în altă limbă, schimbați întâi limba aplicației. O imagine clară și dreaptă dă rezultate mai bune. Scrisul de mână nu este recunoscut.',
   faqPasswordQ: 'Fișierul este protejat cu parolă',
   faqPasswordA:
-    'Deschideți fișierul în programul lui, introduceți parola, salvați o copie fără parolă, apoi convertiți copia.',
+    'Deschideți fișierul în programul lui, introduceți parola, salvați o copie fără parolă, apoi convertiți copia. La arhive, parola se introduce direct în aplicație.',
   faqOfficeQ: 'Unele formate Office nu sunt disponibile',
   faqOfficeA:
     'Pentru DOC, XLS, PPT, ODS și ODP și pentru PowerPoint în PDF este necesar Microsoft Office, LibreOffice sau WPS Office. LibreOffice este gratuit. După instalare, închideți și redeschideți aplicația.',
@@ -107,6 +107,27 @@ const ro = {
   warn_ocr: 'Textul a fost recunoscut automat din imagini. Se recomandă verificarea lui.',
   warn_first_frame: 'Imaginea este animată, iar formatul ales păstrează doar primul cadru.',
   warn_gif_shortened: 'GIF-ul cuprinde doar primele {seconds} de secunde.',
+  extract: 'Dezarhivare',
+  folder: 'Folder',
+  pack: 'Arhivare',
+  groupArchives: 'Arhive',
+  packFiles: 'O singură arhivă ({count})',
+  packedName: 'Arhivă',
+  password: 'Parola arhivei',
+  passwordFor: 'Parola pentru {name}',
+  continue: 'Continuare',
+  continueAnyway: 'Continuare oricum',
+  faqArchiveQ: 'Arhive: dezarhivare, RAR și avertismente',
+  faqArchiveA:
+    '„Dezarhivare” creează un folder nou, cu numele arhivei. Arhivele RAR pot fi citite, dar nu și create, pentru că formatul aparține WinRAR. Arhivele noi nu au parolă. Dacă o arhivă mică se extinde neobișnuit de mult, aplicația cere confirmarea: continuați doar dacă aveți încredere în sursa ei. Linkurile și fișierele care ar ajunge în afara folderului ales sunt omise.',
+  err_password_archive: 'Arhiva este protejată cu parolă. Introduceți parola pentru a continua.',
+  err_wrong_password: 'Parola nu este corectă sau arhiva este deteriorată.',
+  err_bad_archive: 'Arhiva este deteriorată sau incompletă.',
+  err_archive_method: 'Arhiva folosește o metodă de comprimare care nu este acceptată.',
+  err_suspicious_archive:
+    'Arhiva are un conținut neobișnuit de mare față de dimensiunea ei și ar putea umple discul. Continuați doar dacă aveți încredere în sursa ei.',
+  warn_entries_skipped: 'Elemente omise din motive de siguranță: {count}.',
+  warn_password_removed: 'Rezultatul nu mai este protejat cu parolă.',
 }
 
 export type TextKey = keyof typeof ro
@@ -114,7 +135,7 @@ type Texts = Record<TextKey, string>
 
 const en: Texts = {
   tagline: 'Drop a file and choose the new format. All data stays on the computer.',
-  formats: 'PDF, Word, Excel, PowerPoint, text, images, audio and video',
+  formats: 'PDF, Word, Excel, PowerPoint, text, images, audio, video and archives',
   dropHere: 'Drop it here',
   dropOrClick: 'Drop files here or click to choose',
   supportedFiles: 'Supported files',
@@ -161,7 +182,7 @@ const en: Texts = {
     'Text in images is recognised automatically, in the language selected in the application and in English. For a document in another language, change the application language first. A clear, straight image gives better results. Handwriting is not recognised.',
   faqPasswordQ: 'The file is protected with a password',
   faqPasswordA:
-    'Open the file in its own program, enter the password, save a copy without a password, then convert the copy.',
+    'Open the file in its own program, enter the password, save a copy without a password, then convert the copy. For archives, the password is entered directly in the application.',
   faqOfficeQ: 'Some Office formats are not available',
   faqOfficeA:
     'DOC, XLS, PPT, ODS and ODP, and PowerPoint to PDF, require Microsoft Office, LibreOffice or WPS Office. LibreOffice is free. After installing it, close and reopen the application.',
@@ -218,12 +239,34 @@ const en: Texts = {
   warn_ocr: 'The text was recognised automatically from images. Checking it is recommended.',
   warn_first_frame: 'The image is animated, and the chosen format keeps only the first frame.',
   warn_gif_shortened: 'The GIF contains only the first {seconds} seconds.',
+  extract: 'Extract',
+  folder: 'Folder',
+  pack: 'Create archive',
+  groupArchives: 'Archives',
+  packFiles: 'One archive ({count})',
+  packedName: 'Archive',
+  password: 'Archive password',
+  passwordFor: 'Password for {name}',
+  continue: 'Continue',
+  continueAnyway: 'Continue anyway',
+  faqArchiveQ: 'Archives: extraction, RAR and warnings',
+  faqArchiveA:
+    '“Extract” creates a new folder with the name of the archive. RAR archives can be read but not created, because the format belongs to WinRAR. New archives have no password. If a small archive expands unusually much, the application asks for confirmation: continue only if its source is trusted. Links and files that would end up outside the chosen folder are skipped.',
+  err_password_archive:
+    'The archive is protected with a password. Enter the password to continue.',
+  err_wrong_password: 'The password is not correct, or the archive is damaged.',
+  err_bad_archive: 'The archive is damaged or incomplete.',
+  err_archive_method: 'The archive uses a compression method that is not supported.',
+  err_suspicious_archive:
+    'The contents of the archive are unusually large for its size and could fill the disk. Continue only if its source is trusted.',
+  warn_entries_skipped: 'Items skipped for safety: {count}.',
+  warn_password_removed: 'The result is no longer protected with a password.',
 }
 
 const fr: Texts = {
   tagline:
     'Déposez un fichier et choisissez son nouveau format. Toutes les données restent sur l’ordinateur.',
-  formats: 'PDF, Word, Excel, PowerPoint, texte, images, audio et vidéo',
+  formats: 'PDF, Word, Excel, PowerPoint, texte, images, audio, vidéo et archives',
   dropHere: 'Déposez ici',
   dropOrClick: 'Déposez des fichiers ici ou cliquez pour choisir',
   supportedFiles: 'Fichiers pris en charge',
@@ -270,7 +313,7 @@ const fr: Texts = {
     'Le texte des images est reconnu automatiquement, dans la langue choisie dans l’application et en anglais. Pour un document dans une autre langue, changez d’abord la langue de l’application. Une image nette et droite donne de meilleurs résultats. L’écriture manuscrite n’est pas reconnue.',
   faqPasswordQ: 'Le fichier est protégé par un mot de passe',
   faqPasswordA:
-    'Ouvrez le fichier dans son programme, saisissez le mot de passe, enregistrez une copie sans mot de passe, puis convertissez la copie.',
+    'Ouvrez le fichier dans son programme, saisissez le mot de passe, enregistrez une copie sans mot de passe, puis convertissez la copie. Pour les archives, le mot de passe se saisit directement dans l’application.',
   faqOfficeQ: 'Certains formats Office ne sont pas disponibles',
   faqOfficeA:
     'DOC, XLS, PPT, ODS et ODP, ainsi que PowerPoint vers PDF, nécessitent Microsoft Office, LibreOffice ou WPS Office. LibreOffice est gratuit. Après l’installation, fermez puis rouvrez l’application.',
@@ -330,11 +373,33 @@ const fr: Texts = {
     'Le texte a été reconnu automatiquement à partir d’images. Une vérification est recommandée.',
   warn_first_frame: 'L’image est animée et le format choisi ne garde que la première image.',
   warn_gif_shortened: 'Le GIF ne contient que les {seconds} premières secondes.',
+  extract: 'Extraire',
+  folder: 'Dossier',
+  pack: 'Archiver',
+  groupArchives: 'Archives',
+  packFiles: 'Une seule archive ({count})',
+  packedName: 'Archive',
+  password: 'Mot de passe de l’archive',
+  passwordFor: 'Mot de passe pour {name}',
+  continue: 'Continuer',
+  continueAnyway: 'Continuer quand même',
+  faqArchiveQ: 'Archives : extraction, RAR et avertissements',
+  faqArchiveA:
+    '« Extraire » crée un nouveau dossier portant le nom de l’archive. Les archives RAR peuvent être lues, mais pas créées, car le format appartient à WinRAR. Les nouvelles archives n’ont pas de mot de passe. Si une petite archive occupe une place inhabituelle une fois extraite, l’application demande une confirmation : continuez uniquement si sa source est fiable. Les liens et les fichiers qui sortiraient du dossier choisi sont ignorés.',
+  err_password_archive:
+    'L’archive est protégée par un mot de passe. Saisissez-le pour continuer.',
+  err_wrong_password: 'Le mot de passe est incorrect ou l’archive est endommagée.',
+  err_bad_archive: 'L’archive est endommagée ou incomplète.',
+  err_archive_method: 'L’archive utilise une méthode de compression non prise en charge.',
+  err_suspicious_archive:
+    'Le contenu de l’archive est anormalement volumineux par rapport à sa taille et pourrait remplir le disque. Continuez uniquement si sa source est fiable.',
+  warn_entries_skipped: 'Éléments ignorés par sécurité : {count}.',
+  warn_password_removed: 'Le résultat n’est plus protégé par un mot de passe.',
 }
 
 const it: Texts = {
   tagline: 'Trascinare un file e scegliere il nuovo formato. Tutti i dati restano sul computer.',
-  formats: 'PDF, Word, Excel, PowerPoint, testo, immagini, audio e video',
+  formats: 'PDF, Word, Excel, PowerPoint, testo, immagini, audio, video e archivi',
   dropHere: 'Rilasciare qui',
   dropOrClick: 'Trascinare qui i file o fare clic per sceglierli',
   supportedFiles: 'File supportati',
@@ -385,7 +450,7 @@ const it: Texts = {
     'Il testo nelle immagini viene riconosciuto automaticamente, nella lingua scelta nell’applicazione e in inglese. Per un documento in un’altra lingua, cambiare prima la lingua dell’applicazione. Un’immagine nitida e dritta dà risultati migliori. La scrittura a mano non viene riconosciuta.',
   faqPasswordQ: 'Il file è protetto da password',
   faqPasswordA:
-    'Aprire il file nel suo programma, inserire la password, salvare una copia senza password, poi convertire la copia.',
+    'Aprire il file nel suo programma, inserire la password, salvare una copia senza password, poi convertire la copia. Per gli archivi, la password si inserisce direttamente nell’applicazione.',
   faqOfficeQ: 'Alcuni formati Office non sono disponibili',
   faqOfficeA:
     'DOC, XLS, PPT, ODS e ODP, e la conversione da PowerPoint a PDF, richiedono Microsoft Office, LibreOffice o WPS Office. LibreOffice è gratuito. Dopo l’installazione, chiudere e riaprire l’applicazione.',
@@ -446,11 +511,32 @@ const it: Texts = {
     'Il testo è stato riconosciuto automaticamente dalle immagini. Si consiglia di verificarlo.',
   warn_first_frame: 'L’immagine è animata e il formato scelto conserva solo il primo fotogramma.',
   warn_gif_shortened: 'La GIF contiene solo i primi {seconds} secondi.',
+  extract: 'Estrai',
+  folder: 'Cartella',
+  pack: 'Crea archivio',
+  groupArchives: 'Archivi',
+  packFiles: 'Un solo archivio ({count})',
+  packedName: 'Archivio',
+  password: 'Password dell’archivio',
+  passwordFor: 'Password per {name}',
+  continue: 'Continua',
+  continueAnyway: 'Continua comunque',
+  faqArchiveQ: 'Archivi: estrazione, RAR e avvisi',
+  faqArchiveA:
+    '“Estrai” crea una nuova cartella con il nome dell’archivio. Gli archivi RAR possono essere letti ma non creati, perché il formato appartiene a WinRAR. I nuovi archivi non hanno password. Se un archivio piccolo si espande in modo insolito, l’applicazione chiede conferma: continuare solo se la fonte è affidabile. I collegamenti e i file che finirebbero fuori dalla cartella scelta vengono ignorati.',
+  err_password_archive: 'L’archivio è protetto da password. Inserire la password per continuare.',
+  err_wrong_password: 'La password non è corretta o l’archivio è danneggiato.',
+  err_bad_archive: 'L’archivio è danneggiato o incompleto.',
+  err_archive_method: 'L’archivio usa un metodo di compressione non supportato.',
+  err_suspicious_archive:
+    'Il contenuto dell’archivio è insolitamente grande rispetto alla sua dimensione e potrebbe riempire il disco. Continuare solo se la fonte è affidabile.',
+  warn_entries_skipped: 'Elementi ignorati per sicurezza: {count}.',
+  warn_password_removed: 'Il risultato non è più protetto da password.',
 }
 
 const tr: Texts = {
   tagline: 'Bir dosya bırakın ve yeni biçimi seçin. Tüm veriler bilgisayarda kalır.',
-  formats: 'PDF, Word, Excel, PowerPoint, metin, resim, ses ve video',
+  formats: 'PDF, Word, Excel, PowerPoint, metin, resim, ses, video ve arşivler',
   dropHere: 'Buraya bırakın',
   dropOrClick: 'Dosyaları buraya bırakın veya seçmek için tıklayın',
   supportedFiles: 'Desteklenen dosyalar',
@@ -497,7 +583,7 @@ const tr: Texts = {
     'Resimlerdeki metin, uygulamada seçilen dilde ve İngilizce olarak otomatik tanınır. Başka dildeki bir belge için önce uygulamanın dilini değiştirin. Net ve düz bir resim daha iyi sonuç verir. El yazısı tanınmaz.',
   faqPasswordQ: 'Dosya parola korumalı',
   faqPasswordA:
-    'Dosyayı kendi programında açın, parolayı girin, parolasız bir kopya kaydedin ve kopyayı dönüştürün.',
+    'Dosyayı kendi programında açın, parolayı girin, parolasız bir kopya kaydedin ve kopyayı dönüştürün. Arşivlerde parola doğrudan uygulamaya girilir.',
   faqOfficeQ: 'Bazı Office biçimleri kullanılamıyor',
   faqOfficeA:
     'DOC, XLS, PPT, ODS ve ODP ile PowerPoint’ten PDF’ye dönüştürme için Microsoft Office, LibreOffice veya WPS Office gerekir. LibreOffice ücretsizdir. Yükledikten sonra uygulamayı kapatıp yeniden açın.',
@@ -552,6 +638,27 @@ const tr: Texts = {
   warn_ocr: 'Metin, resimlerden otomatik olarak tanındı. Kontrol edilmesi önerilir.',
   warn_first_frame: 'Resim hareketli, ancak seçilen biçim yalnızca ilk kareyi korur.',
   warn_gif_shortened: 'GIF yalnızca ilk {seconds} saniyeyi içerir.',
+  extract: 'Arşivden çıkar',
+  folder: 'Klasör',
+  pack: 'Arşivle',
+  groupArchives: 'Arşivler',
+  packFiles: 'Tek arşiv ({count})',
+  packedName: 'Arşiv',
+  password: 'Arşiv parolası',
+  passwordFor: '{name} için parola',
+  continue: 'Devam',
+  continueAnyway: 'Yine de devam et',
+  faqArchiveQ: 'Arşivler: çıkarma, RAR ve uyarılar',
+  faqArchiveA:
+    '“Arşivden çıkar”, arşivin adıyla yeni bir klasör oluşturur. RAR arşivleri okunabilir ancak oluşturulamaz, çünkü biçim WinRAR’a aittir. Yeni arşivlerde parola yoktur. Küçük bir arşiv olağan dışı ölçüde büyürse uygulama onay ister: yalnızca kaynağına güveniyorsanız devam edin. Bağlantılar ve seçilen klasörün dışına çıkacak dosyalar atlanır.',
+  err_password_archive: 'Arşiv parola korumalı. Devam etmek için parolayı girin.',
+  err_wrong_password: 'Parola yanlış veya arşiv hasarlı.',
+  err_bad_archive: 'Arşiv hasarlı veya eksik.',
+  err_archive_method: 'Arşiv, desteklenmeyen bir sıkıştırma yöntemi kullanıyor.',
+  err_suspicious_archive:
+    'Arşivin içeriği, boyutuna göre olağan dışı büyük ve diski doldurabilir. Yalnızca kaynağına güveniyorsanız devam edin.',
+  warn_entries_skipped: 'Güvenlik nedeniyle atlanan ögeler: {count}.',
+  warn_password_removed: 'Sonuç artık parola korumalı değil.',
 }
 
 export const LANGUAGES = {
@@ -611,7 +718,7 @@ export function describeProblem(t: Translate, prefix: 'err' | 'warn', problem: P
   return t(`${prefix}_${problem.code}` as TextKey, params)
 }
 
-export const FAQ = ['Look', 'Scanned', 'Password', 'Office', 'Save', 'Broken', 'Slow'] as const
+export const FAQ = ['Look', 'Scanned', 'Password', 'Archive', 'Office', 'Save', 'Broken', 'Slow'] as const
 export type Topic = (typeof FAQ)[number]
 
 /** Ce întrebare din Ajutor explică problema. */
@@ -619,7 +726,14 @@ export function topicFor(problem: Problem): Topic {
   switch (problem.code) {
     case 'password_pdf':
     case 'password_document':
+    case 'password_archive':
+    case 'wrong_password':
       return 'Password'
+    case 'archive_method':
+    case 'suspicious_archive':
+    case 'entries_skipped':
+    case 'password_removed':
+      return 'Archive'
     case 'needs_office':
     case 'engine_missing':
       return 'Office'

@@ -13,25 +13,26 @@ Une application de bureau qui convertit des fichiers sans internet. Déposez un 
 | Images : JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | entre elles, PDF, documents, tableaux, PPTX ; GIF aussi en vidéo |
 | Audio : MP3, WAV, M4A, FLAC, OGG, OPUS, WMA, AAC, AIFF, MKA | MP3, WAV, M4A, FLAC, OGG, OPUS, WMA |
 | Vidéo : MP4, MKV, AVI, MOV, WEBM, WMV, M4V, FLV, MPG, 3GP, TS, VOB et autres | MP4, MKV, AVI, MOV, WEBM, WMV, GIF et audio |
+| Archives : ZIP, 7Z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ | extraction dans un dossier, ZIP, 7Z, TAR, TAR.GZ |
 
 DOC, XLS, PPT, ODS et ODP, ainsi que PowerPoint vers PDF, nécessitent Microsoft Office, LibreOffice ou WPS. Le reste fonctionne sans eux. La liste exacte se trouve dans `backend/convertor/formats.py`.
 
-Le manuel d’utilisation est dans [user_manual.md](user_manual.md) et les résultats des tests dans [result_testing.md](result_testing.md). Les deux sont en roumain.
+Le manuel d’utilisation est dans [user_manual.md](user_manual.md), en roumain.
 
 ## Démarrage sous Windows
 
 Python 3.11 ou plus récent et Node.js 22.12 ou plus récent sont nécessaires. Internet ne sert qu’à installer les paquets.
 
-- **`porneste.bat`** démarre l’application à partir du code. Il est utile pendant le développement.
-- **`impacheteaza.bat`** crée l’application finale dans `pachet\ConvertAll` et place son icône sur le bureau.
+- **`start.bat`** démarre l’application à partir du code. Il est utile pendant le développement.
+- **`build.bat`** crée l’application finale dans `dist\ConvertAll` et place son icône sur le bureau.
 
-Pour un autre ordinateur, copiez tout le dossier `pachet\ConvertAll` et ouvrez-y `Pune iconita pe desktop.bat`. Cet ordinateur n’a pas besoin de Python ni de Node.js. La fenêtre utilise Microsoft Edge WebView2, inclus dans Windows 11 et présent sur la plupart des ordinateurs sous Windows 10.
+Pour un autre ordinateur, copiez tout le dossier `dist\ConvertAll` et ouvrez-y `Create desktop shortcut.bat`. Cet ordinateur n’a pas besoin de Python ni de Node.js. La fenêtre utilise Microsoft Edge WebView2, inclus dans Windows 11 et présent sur la plupart des ordinateurs sous Windows 10.
 
 L’application n’est pas signée numériquement. Windows peut donc afficher un avertissement au premier démarrage : « More info », puis « Run anyway ».
 
 ## Démarrage sous Linux et Mac
 
-`./impacheteaza.sh` crée le paquet pour le système sur lequel il s’exécute. Le paquet Mac doit être créé sur un Mac. L’application n’a pas été testée sur Mac, où elle cherche seulement LibreOffice, pas Word.
+`./build.sh` crée le paquet pour le système sur lequel il s’exécute. Le paquet Mac doit être créé sur un Mac. L’application n’a pas été testée sur Mac, où elle cherche seulement LibreOffice, pas Word.
 
 ## Fonctionnement
 
@@ -45,6 +46,7 @@ Python : la file des conversions
         +-- PDF vers Word ......... pdf2docx
         +-- texte des images ...... Tesseract, inclus dans PyMuPDF
         +-- Excel, CSV ............ openpyxl
+        +-- archives .............. zipfile, py7zr, tarfile, unrar
         +-- texte et documents .... Pandoc
         +-- fichiers Office ....... Microsoft Office > LibreOffice > WPS > dxpdf
 ```
@@ -68,13 +70,15 @@ Python : la file des conversions
 
 **Vidéo :** si la vidéo a déjà un format interne adapté, elle est seulement réemballée, rapidement et sans perte. Sinon, elle est réencodée. Les sous-titres sont conservés quand le format le permet. Le lieu, la date et le titre sont supprimés par défaut des vidéos et des photos ; une case dans l’application permet de les garder.
 
+**Archives :** RAR peut seulement être lu, car le format est propriétaire. Le mot de passe est demandé dans l’application et les nouvelles archives n’en ont pas. Les chemins qui sortent du dossier et les liens sont ignorés, et les noms interdits sous Windows sont modifiés. Une archive qui dépasse 1 Go et s’étend plus de 200 fois, ou qui contient plus de 200 000 éléments, demande une confirmation. Seules comptent les données réellement écrites, pas ce que déclare l’archive, et 300 Mo restent toujours libres sur le disque. Sous Windows, les fichiers extraits gardent la marque « téléchargé depuis internet ».
+
 **PDF vers Word :** pdf2docx fait la conversion et `pdf.py` corrige ce qu’il ne gère pas : listes, liens, tableaux sans lignes, en-têtes, pieds de page et titres.
 
 ## Structure
 
 ```
 convert_all/
-  porneste.bat, impacheteaza.bat, impacheteaza.sh
+  start.bat, build.bat, build.sh
   backend/
     main.py              ouvre la fenêtre
     convertor/
@@ -91,6 +95,8 @@ convert_all/
       pandoc.py          Pandoc : clean.lua nettoie le document, from_pdf.lua reconstruit les listes du PDF
       reference.docx     le style des documents Word créés avec Pandoc
       video.py           FFmpeg : vidéo, audio et GIF
+      archives.py        archives : extraction, création, limites de sécurité
+      rar.py             lecture des archives RAR
       processes.py       démarrage et arrêt des programmes externes
       settings.py        la langue et la case des données cachées
       errors.py          les erreurs, sous forme de codes traduits dans l’interface
@@ -101,7 +107,7 @@ convert_all/
     HelpDrawer.tsx       le panneau « Aide »
     i18n.ts              tous les textes, en 5 langues
     api.ts               le lien avec Python
-  impachetare/           la recette PyInstaller et les icônes
+  installer/             la recette PyInstaller et les icônes
 ```
 
 Les préférences sont conservées dans `%APPDATA%\ConvertAll\settings.json`. L’application n’envoie rien sur internet.
@@ -126,4 +132,4 @@ Tests, depuis `backend` : `.venv\Scripts\python.exe -m pip install -r requiremen
 | Majeure : l’application change beaucoup | `major: nouvelle interface` | v1.1.0 → v2.0.0 |
 | Pas de nouvelle version | `docs:`, `test:`, `ci:` ou `chore:` | reste identique |
 
-Un message sans préfixe compte comme une petite modification. Si plusieurs commits sont envoyés ensemble, la modification la plus importante compte. Si un test échoue, rien n’est publié. La règle est dans `.github/versiune.py`.
+Un message sans préfixe compte comme une petite modification. Si plusieurs commits sont envoyés ensemble, la modification la plus importante compte. Si un test échoue, rien n’est publié. La règle est dans `.github/next_version.py`.

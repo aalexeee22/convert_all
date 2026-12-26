@@ -15,7 +15,7 @@ DEV_URL = "http://localhost:5173"
 
 def interface_path() -> Path:
     if getattr(sys, "frozen", False):
-        return Path(sys._MEIPASS) / "interfata" / "index.html"
+        return Path(sys._MEIPASS) / "interface" / "index.html"
     return Path(__file__).resolve().parent.parent / "frontend" / "dist" / "index.html"
 
 
@@ -23,7 +23,7 @@ def main() -> None:
     dev = "--dev" in sys.argv
     page = interface_path()
     if not dev and not page.is_file():
-        sys.exit("Interfata nu este construita. Ruleaza porneste.bat sau: cd frontend && npm install && npm run build")
+        sys.exit("Interfata nu este construita. Ruleaza start.bat sau: cd frontend && npm install && npm run build")
 
     api = Api()
     window = webview.create_window(

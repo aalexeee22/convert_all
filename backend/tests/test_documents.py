@@ -1,3 +1,5 @@
+import os
+import stat
 import sys
 import threading
 import types
@@ -63,6 +65,36 @@ def test_falls_back_to_next_engine(docx_file):
     assert name == "dxpdf"
     assert warnings[0]["code"] == "fallback"
     assert warnings[0]["params"]["reasons"][0]["engine"] == "word"
+
+
+def test_folder_result_is_accepted_on_windows(monkeypatch, tmp_path):
+    source = tmp_path / "a.xlsx"
+    source.write_bytes(b"x")
+
+    def worker(engine, source, dest, *args):
+        dest.mkdir()
+        (dest / "1.csv").write_text("a")
+
+    real = Path.stat
+
+    def windows_stat(path, **options):
+        result = real(path, **options)
+        if stat.S_ISDIR(result.st_mode):
+            result = os.stat_result((*result[:6], 0, *result[7:]))  # NTFS spune 0 la foldere
+        return result
+
+    monkeypatch.setattr(documents, "run_worker", worker)
+    monkeypatch.setattr(Path, "stat", windows_stat)
+    dest, _ = run(source, "csv", ["tables"])
+    assert (dest / "1.csv").is_file()
+
+
+def test_empty_results_are_refused(tmp_path):
+    assert documents.is_empty(tmp_path / "lipsa")
+    (tmp_path / "gol.csv").touch()
+    assert documents.is_empty(tmp_path / "gol.csv")
+    (tmp_path / "folder").mkdir()
+    assert documents.is_empty(tmp_path / "folder")
 
 
 def test_old_formats_need_an_office(tmp_path):

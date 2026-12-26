@@ -34,7 +34,7 @@ DOCUMENTS = {"word": "Documents", "excel": "Workbooks", "powerpoint": "Presentat
 WRONG_PASSWORD = "-"
 
 
-def run(engine: str, conn, source: str | list[str], dest: str, target: str) -> None:
+def run(engine: str, conn, source: str | list[str] | dict, dest: str, target: str) -> None:
     try:
         ENGINES[engine](conn, source, dest, target)
         conn.send(("ok", None))
@@ -157,11 +157,19 @@ def _tables(conn, source, dest, target):
     tables.convert(source, dest, target)
 
 
+def _archives(conn, source, dest, target):
+    from . import archives
+
+    archives.convert(source, dest, target, lambda value: conn.send(("progress", value)),
+                     lambda warning: conn.send(("warning", warning)))
+
+
 ENGINES = {
     "dxpdf": _dxpdf,
     "pdf2docx": _pdf2docx,
     "images": _images,
     "tables": _tables,
+    "archives": _archives,
     "wps": _wps,
     **{program: _microsoft(program) for program in MICROSOFT},
 }

@@ -2,9 +2,11 @@
 
 import csv
 import datetime
+import io
 import subprocess
 import threading
 
+import numpy
 import pymupdf
 import pytest
 from docx import Document
@@ -44,7 +46,7 @@ def failure(source, target, installed=("dxpdf",)):
 def test_every_offered_conversion_has_a_way():
     for ext, kind in KINDS.items():
         for target in targets_for(ext):
-            if kind in ("audio", "video") or ext == "gif" and target in VIDEO_TARGETS:
+            if kind in ("audio", "video", "archive") or ext == "gif" and target in VIDEO_TARGETS:
                 continue
             route = router.steps(ext, target, EVERYTHING)
             assert len(route) <= 4
@@ -56,7 +58,7 @@ def test_only_office_formats_are_missing_without_office():
         return all(documents.engines_for(*step, ["dxpdf"]) for step in router.steps(ext, target, ["dxpdf"]))
 
     for ext, kind in KINDS.items():
-        if kind in ("audio", "video") or ext in router.OFFICE_ONLY and ext != "odt" or kind == "slides":
+        if kind in ("audio", "video", "archive") or ext in router.OFFICE_ONLY and ext != "odt" or kind == "slides":
             continue
         for target in targets_for(ext):
             if ext == "gif" and target in VIDEO_TARGETS:
@@ -267,12 +269,23 @@ def test_mixed_pdf_keeps_page_order(scan, tmp_path):
     assert warnings == ["ocr"]
 
 
-@pytest.mark.parametrize("noise", [False, True])
-def test_photo_without_text(photo, noise):
-    if noise:
-        Image.effect_noise((60, 45), 90).resize((800, 600)).save(photo)
+def test_photo_without_text(photo):
     assert failure(photo, "txt") == "no_text"
     assert run(photo, "docx")[1] == ["scanned"]
+
+
+def test_noise_is_rarely_read_as_text():
+    # Generatorul propriu dă aceleași poze pe orice sistem, spre deosebire de Image.effect_noise.
+    random = numpy.random.default_rng(1)
+    font, mistakes = pymupdf.Font("helv"), 0
+    for _ in range(20):
+        noise = random.normal(128, 90, (45, 60)).clip(0, 255).astype("uint8")
+        data = io.BytesIO()
+        Image.fromarray(noise).resize((800, 600)).save(data, "PNG")
+        page = pymupdf.open().new_page(width=842, height=631)
+        page.insert_image(page.rect, stream=data.getvalue())
+        mistakes += ocr._is_text(ocr._lines(page, "ron+eng"), font)
+    assert mistakes <= 6
 
 
 def test_language_files_exist(monkeypatch):

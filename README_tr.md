@@ -13,25 +13,26 @@
 | Resimler: JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | kendi aralarında, PDF, belgeler, tablolar, PPTX; GIF ayrıca videoya |
 | Ses: MP3, WAV, M4A, FLAC, OGG, OPUS, WMA, AAC, AIFF, MKA | MP3, WAV, M4A, FLAC, OGG, OPUS, WMA |
 | Video: MP4, MKV, AVI, MOV, WEBM, WMV, M4V, FLV, MPG, 3GP, TS, VOB ve diğerleri | MP4, MKV, AVI, MOV, WEBM, WMV, GIF ve ses |
+| Arşivler: ZIP, 7Z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ | klasöre çıkarma, ZIP, 7Z, TAR, TAR.GZ |
 
 DOC, XLS, PPT, ODS ve ODP ile PowerPoint’ten PDF’ye dönüştürme için Microsoft Office, LibreOffice veya WPS gerekir. Geri kalanı bunlar olmadan çalışır. Tam liste `backend/convertor/formats.py` dosyasındadır.
 
-Kullanım kılavuzu [user_manual.md](user_manual.md), test sonuçları [result_testing.md](result_testing.md) dosyasındadır. İkisi de Rumencedir.
+Kullanım kılavuzu Rumence olarak [user_manual.md](user_manual.md) dosyasındadır.
 
 ## Windows’ta çalıştırma
 
 Python 3.11 veya üzeri ile Node.js 22.12 veya üzeri gerekir. İnternet yalnızca paketleri yüklemek için gereklidir.
 
-- **`porneste.bat`** uygulamayı kaynak koddan başlatır. Geliştirme sırasında kullanışlıdır.
-- **`impacheteaza.bat`** son uygulamayı `pachet\ConvertAll` klasöründe oluşturur ve simgesini masaüstüne koyar.
+- **`start.bat`** uygulamayı kaynak koddan başlatır. Geliştirme sırasında kullanışlıdır.
+- **`build.bat`** son uygulamayı `dist\ConvertAll` klasöründe oluşturur ve simgesini masaüstüne koyar.
 
-Başka bir bilgisayar için `pachet\ConvertAll` klasörünün tamamını kopyalayın ve orada `Pune iconita pe desktop.bat` dosyasını açın. O bilgisayarda Python veya Node.js gerekmez. Pencere, Windows 11 ile gelen ve Windows 10 bilgisayarların çoğunda bulunan Microsoft Edge WebView2’yi kullanır.
+Başka bir bilgisayar için `dist\ConvertAll` klasörünün tamamını kopyalayın ve orada `Create desktop shortcut.bat` dosyasını açın. O bilgisayarda Python veya Node.js gerekmez. Pencere, Windows 11 ile gelen ve Windows 10 bilgisayarların çoğunda bulunan Microsoft Edge WebView2’yi kullanır.
 
 Uygulama dijital olarak imzalı değildir, bu nedenle Windows ilk açılışta uyarı gösterebilir: “More info”, ardından “Run anyway”.
 
 ## Linux ve Mac’te çalıştırma
 
-`./impacheteaza.sh`, çalıştığı sistem için paketi oluşturur. Mac paketi bir Mac’te oluşturulmalıdır. Uygulama Mac’te test edilmemiştir; orada Word’ü değil, yalnızca LibreOffice’i arar.
+`./build.sh`, çalıştığı sistem için paketi oluşturur. Mac paketi bir Mac’te oluşturulmalıdır. Uygulama Mac’te test edilmemiştir; orada Word’ü değil, yalnızca LibreOffice’i arar.
 
 ## Nasıl çalışır
 
@@ -45,6 +46,7 @@ Python: dönüştürme kuyruğu
         +-- PDF’den Word’e ........ pdf2docx
         +-- resimlerdeki metin .... Tesseract, PyMuPDF içinde
         +-- Excel, CSV ............ openpyxl
+        +-- arşivler .............. zipfile, py7zr, tarfile, unrar
         +-- metin ve belgeler ..... Pandoc
         +-- Office dosyaları ...... Microsoft Office > LibreOffice > WPS > dxpdf
 ```
@@ -68,13 +70,15 @@ Python: dönüştürme kuyruğu
 
 **Video:** videonun iç biçimi zaten uygunsa yalnızca yeniden paketlenir; bu hızlı ve kayıpsızdır. Değilse yeniden kodlanır. Altyazılar, biçim izin verdiğinde korunur. Konum, tarih ve başlık varsayılan olarak video ve fotoğraflardan silinir; uygulamadaki bir onay kutusu bunları korur.
 
+**Arşivler:** RAR yalnızca okunabilir, çünkü biçim tescillidir. Parola uygulamada istenir ve yeni arşivlerde parola yoktur. Klasörün dışına çıkan yollar ve bağlantılar atlanır, Windows’ta izin verilmeyen adlar değiştirilir. 1 GB’ı aşan ve 200 kattan fazla büyüyen veya 200.000’den fazla öge içeren bir arşiv onay ister. Arşivin bildirdiği değil, gerçekten yazılan veri sayılır ve diskte her zaman 300 MB boş kalır. Windows’ta çıkarılan dosyalar “internetten indirildi” işaretini korur.
+
 **PDF’den Word’e:** dönüştürmeyi pdf2docx yapar, `pdf.py` ise onun işleyemediklerini düzeltir: listeler, bağlantılar, çizgisiz tablolar, üst ve alt bilgiler ve başlıklar.
 
 ## Yapı
 
 ```
 convert_all/
-  porneste.bat, impacheteaza.bat, impacheteaza.sh
+  start.bat, build.bat, build.sh
   backend/
     main.py              pencereyi açar
     convertor/
@@ -91,6 +95,8 @@ convert_all/
       pandoc.py          Pandoc: clean.lua belgeyi temizler, from_pdf.lua PDF’deki listeleri yeniden oluşturur
       reference.docx     Pandoc ile oluşturulan Word belgelerinin stili
       video.py           FFmpeg: video, ses ve GIF
+      archives.py        arşivler: çıkarma, oluşturma, güvenlik sınırları
+      rar.py             RAR arşivlerini okuma
       processes.py       dış programları başlatma ve durdurma
       settings.py        dil ve gizli veri onay kutusu
       errors.py          arayüzde çevrilen kodlar olarak hatalar
@@ -101,7 +107,7 @@ convert_all/
     HelpDrawer.tsx       “Yardım” paneli
     i18n.ts              5 dilde tüm metinler
     api.ts               Python bağlantısı
-  impachetare/           PyInstaller tarifi ve simgeler
+  installer/             PyInstaller tarifi ve simgeler
 ```
 
 Tercihler `%APPDATA%\ConvertAll\settings.json` dosyasında saklanır. Uygulama internete hiçbir şey göndermez.
@@ -126,4 +132,4 @@ Testler, `backend` klasöründen: `.venv\Scripts\python.exe -m pip install -r re
 | Büyük: uygulama çok değişir | `major: yeni arayüz` | v1.1.0 → v2.0.0 |
 | Yeni sürüm yok | `docs:`, `test:`, `ci:` veya `chore:` | aynı kalır |
 
-Ön eki olmayan bir mesaj küçük değişiklik sayılır. Birden çok commit birlikte gönderilirse en büyük değişiklik geçerlidir. Bir test başarısız olursa hiçbir şey yayımlanmaz. Kural `.github/versiune.py` dosyasındadır.
+Ön eki olmayan bir mesaj küçük değişiklik sayılır. Birden çok commit birlikte gönderilirse en büyük değişiklik geçerlidir. Bir test başarısız olursa hiçbir şey yayımlanmaz. Kural `.github/next_version.py` dosyasındadır.

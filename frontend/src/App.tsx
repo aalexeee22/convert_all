@@ -1,17 +1,20 @@
 import {
   FilePdfOutlined,
+  FileZipOutlined,
   FolderOutlined,
   InboxOutlined,
   PlusOutlined,
   QuestionCircleOutlined,
 } from '@ant-design/icons'
-import { App as AntApp, Button, Checkbox, Select } from 'antd'
+import { App as AntApp, Button, Checkbox, Dropdown, Select } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, type DropEvent, type JobEvent, type SourceFile } from './api'
 import './App.css'
-import { FileCard, type Item } from './FileCard'
+import { FileCard, type Confirmation, type Item } from './FileCard'
 import { HelpDrawer } from './HelpDrawer'
 import { engineName, isLanguage, LANGUAGES, translator, type Language, type Topic } from './i18n'
+
+const ARCHIVES = ['zip', '7z', 'tar', 'tar.gz']
 
 interface Props {
   language: Language
@@ -134,38 +137,46 @@ function App({ language, onLanguage }: Props) {
     if (chosen) setFolder(chosen)
   }
 
-  const convert = async (item: Item) => {
+  const convert = async (item: Item, confirmation: Confirmation = {}) => {
     if (!item.target) return
+    const { password, force } = { ...item, ...confirmation }
     const jobId = crypto.randomUUID()
-    update(item.id, { jobId, job: null })
+    update(item.id, { jobId, job: null, password, force })
     const api = await backend()
-    if (item.file.sources) {
+    if (item.file.sources && item.file.kind === 'archive') {
+      await api.pack(jobId, item.file.sources, item.target, item.file.name, folder)
+    } else if (item.file.sources) {
       await api.merge_images(jobId, item.file.sources, item.file.name.replace(/\.pdf$/, ''), folder)
     } else {
-      await api.convert(jobId, item.file.path, item.target, folder)
+      await api.convert(jobId, item.file.path, item.target, folder, password ?? null, force ?? false)
     }
   }
 
   const images = items.filter((item) => item.file.kind === 'image' && !item.file.sources)
 
-  /** Un card nou care unește imaginile din listă, în ordinea în care apar. */
-  const mergeImages = () => {
-    const names = images.map((item) => item.file.name)
+  const originals = items.filter((item) => !item.file.sources)
+
+  /** Un card nou care unește mai multe fișiere din listă, în ordinea în care apar. */
+  const merge = (from: Item[], about: Pick<SourceFile, 'name' | 'kind' | 'targets'>, target: string) => {
+    const names = from.map((item) => item.file.name)
     const file: SourceFile = {
       path: crypto.randomUUID(),
-      name: `${t('mergedName')}.pdf`,
+      ...about,
       folder: t('mergedFrom', { names: names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '') }),
       ext: '',
-      size: images.reduce((total, item) => total + item.file.size, 0),
-      kind: 'pdf',
-      targets: ['pdf'],
-      sources: images.map((item) => item.file.path),
+      size: from.reduce((total, item) => total + item.file.size, 0),
+      sources: from.map((item) => item.file.path),
     }
-    const item: Item = { id: crypto.randomUUID(), file, target: 'pdf', jobId: null, job: null }
+    const item: Item = { id: crypto.randomUUID(), file, target, jobId: null, job: null }
     setItems((all) => [item, ...all])
     window.scrollTo({ top: 0 })
     return convert(item)
   }
+
+  const mergeImages = () =>
+    merge(images, { name: `${t('mergedName')}.pdf`, kind: 'pdf', targets: ['pdf'] }, 'pdf')
+  const packFiles = (target: string) =>
+    merge(originals, { name: t('packedName'), kind: 'archive', targets: ARCHIVES }, target)
 
   const cancel = async (item: Item) => {
     if (item.jobId) await (await backend()).cancel(item.jobId)
@@ -223,7 +234,7 @@ function App({ language, onLanguage }: Props) {
                 language={language}
                 t={t}
                 onTarget={(target) => update(item.id, { target, job: null })}
-                onConvert={() => convert(item)}
+                onConvert={(confirmation) => convert(item, confirmation)}
                 onCancel={() => cancel(item)}
                 onRemove={() => setItems((all) => all.filter((other) => other.id !== item.id))}
                 onOpen={(path) => launch(path, false)}
@@ -250,16 +261,29 @@ function App({ language, onLanguage }: Props) {
             </Button>
           )}
         </div>
-        {images.length > 1 && (
-          <Button icon={<FilePdfOutlined />} onClick={mergeImages}>
-            {t('mergeImages', { count: images.length })}
-          </Button>
-        )}
-        {waiting.length > 1 && (
-          <Button type="primary" onClick={() => waiting.forEach(convert)}>
-            {t('convertAll', { count: waiting.length })}
-          </Button>
-        )}
+        <div className="footer-actions">
+          {images.length > 1 && (
+            <Button icon={<FilePdfOutlined />} onClick={mergeImages}>
+              {t('mergeImages', { count: images.length })}
+            </Button>
+          )}
+          {originals.length > 1 && (
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: ARCHIVES.map((ext) => ({ key: ext, label: ext.toUpperCase() })),
+                onClick: ({ key }) => packFiles(key),
+              }}
+            >
+              <Button icon={<FileZipOutlined />}>{t('packFiles', { count: originals.length })}</Button>
+            </Dropdown>
+          )}
+          {waiting.length > 1 && (
+            <Button type="primary" onClick={() => waiting.forEach((item) => convert(item))}>
+              {t('convertAll', { count: waiting.length })}
+            </Button>
+          )}
+        </div>
         {items.some((item) => item.file.kind === 'video' || item.file.kind === 'image') && (
           <Checkbox
             className="clean"

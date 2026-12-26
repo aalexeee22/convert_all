@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 from .errors import Cancelled, ConversionError
 
@@ -19,6 +20,25 @@ def system_tool(name: str) -> str:
     """Calea completă a unui program din Windows, ca să nu pornim altul cu același nume."""
     folder = os.environ.get("SystemRoot", r"C:\Windows")
     return os.path.join(folder, "explorer.exe" if name == "explorer" else rf"System32\{name}.exe")
+
+
+def long_path(path: str | Path) -> Path:
+    """Pe Windows, o cale poate depăși 260 de caractere doar scrisă în forma aceasta."""
+    text = os.path.abspath(path)
+    if not IS_WINDOWS or text.startswith("\\\\?\\"):
+        return Path(text)
+    return Path("\\\\?\\UNC" + text[1:] if text.startswith("\\\\") else "\\\\?\\" + text)
+
+
+def rename(source: Path, dest: Path) -> None:
+    """Pe Windows, antivirusul poate ține deschis câteva clipe un fișier abia scris."""
+    for wait in (0.1, 0.3, 0.6, 1, 2) if IS_WINDOWS else ():
+        try:
+            os.rename(source, dest)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    os.rename(source, dest)
 
 
 def popen_options() -> dict:

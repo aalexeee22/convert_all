@@ -1,7 +1,7 @@
 @echo off
 rem Porneste aplicatia din cod. Prima data are nevoie de internet si dureaza cateva minute.
 cd /d "%~dp0"
-call impachetare\pregateste.bat
+call installer\prepare.bat
 if errorlevel 1 goto eroare
 echo Pornesc aplicatia...
 backend\.venv\Scripts\python.exe backend\main.py

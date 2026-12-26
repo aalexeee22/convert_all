@@ -7,11 +7,13 @@ import {
   FileTextFilled,
   FileUnknownFilled,
   FileWordFilled,
+  FileZipFilled,
   FolderOpenOutlined,
   SoundFilled,
   VideoCameraFilled,
 } from '@ant-design/icons'
-import { Alert, Button, Progress, Select, Tag, Tooltip } from 'antd'
+import { Alert, Button, Input, Progress, Select, Tag, Tooltip } from 'antd'
+import { useState } from 'react'
 import type { JobEvent, SourceFile } from './api'
 import { describeProblem, topicFor, type Topic, type Translate } from './i18n'
 
@@ -21,7 +23,13 @@ export interface Item {
   target: string | null
   jobId: string | null
   job: JobEvent | null
+  /** Doar pentru arhive. */
+  password?: string
+  /** Utilizatorul a ales să continue, deși arhiva este suspectă. */
+  force?: boolean
 }
+
+export type Confirmation = Pick<Item, 'password' | 'force'>
 
 const ICONS = {
   pdf: <FilePdfFilled style={{ color: '#e5484d' }} />,
@@ -32,6 +40,7 @@ const ICONS = {
   image: <FileImageFilled style={{ color: '#0f8a72' }} />,
   audio: <SoundFilled style={{ color: '#c2410c' }} />,
   video: <VideoCameraFilled style={{ color: '#8e4ec6' }} />,
+  archive: <FileZipFilled style={{ color: '#a16207' }} />,
   unknown: <FileUnknownFilled style={{ color: '#8c8c8c' }} />,
 }
 
@@ -54,6 +63,7 @@ const GROUPS = [
   ['groupImages', ['jpg', 'png', 'webp', 'bmp', 'tiff', 'gif', 'heic', 'avif']],
   ['groupVideo', ['mp4', 'mkv', 'avi', 'mov', 'webm', 'wmv']],
   ['groupAudio', ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'opus', 'wma']],
+  ['groupArchives', ['folder', 'zip', '7z', 'tar', 'tar.gz']],
 ] as const
 
 /** Formatele pe grupe. Grupa formatului propus este prima. */
@@ -62,11 +72,36 @@ function targetOptions(targets: string[], t: Translate) {
     label: t(label),
     options: targets
       .filter((ext) => (members as readonly string[]).includes(ext))
-      .map((ext) => ({ value: ext, label: ext.toUpperCase() })),
+      .map((ext) => ({ value: ext, label: ext === 'folder' ? t('folder') : ext.toUpperCase() })),
   })).filter((group) => group.options.length > 0)
   const isFirst = (group: (typeof groups)[number]) =>
     group.options.some((option) => option.value === targets[0])
   return [...groups.filter(isFirst), ...groups.filter((group) => !isFirst(group))]
+}
+
+function PasswordForm({ item, t, onSubmit }: { item: Item; t: Translate; onSubmit: (password: string) => void }) {
+  const [password, setPassword] = useState('')
+  return (
+    <form
+      className="password"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (password) onSubmit(password)
+      }}
+    >
+      <Input.Password
+        autoFocus
+        autoComplete="off"
+        aria-label={t('passwordFor', { name: item.file.name })}
+        placeholder={t('password')}
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
+      <Button type="primary" htmlType="submit" disabled={!password}>
+        {t('continue')}
+      </Button>
+    </form>
+  )
 }
 
 interface Props {
@@ -74,7 +109,7 @@ interface Props {
   language: string
   t: Translate
   onTarget: (target: string) => void
-  onConvert: () => void
+  onConvert: (confirmation?: Confirmation) => void
   onCancel: () => void
   onRemove: () => void
   onOpen: (path: string) => void
@@ -88,6 +123,9 @@ export function FileCard(props: Props) {
   const busy = jobId !== null
   const output = job?.status === 'done' ? job.output : undefined
   const warnings = job?.warnings ?? []
+  const problem = job?.status === 'error' ? job.error : undefined
+  const needsPassword = problem?.code === 'password_archive' || problem?.code === 'wrong_password'
+  const packing = file.sources && file.kind === 'archive'
   const helpLink = (topic: Topic) => (
     <Button size="small" type="link" onClick={() => onHelp(topic)}>
       {t('helpThis')}
@@ -123,8 +161,8 @@ export function FileCard(props: Props) {
             {busy ? (
               <Button onClick={onCancel}>{t('stop')}</Button>
             ) : (
-              <Button type={output ? 'default' : 'primary'} onClick={onConvert}>
-                {t('convert')}
+              <Button type={output ? 'default' : 'primary'} onClick={() => onConvert()}>
+                {t(target === 'folder' ? 'extract' : packing ? 'pack' : 'convert')}
               </Button>
             )}
           </>
@@ -156,14 +194,24 @@ export function FileCard(props: Props) {
         />
       )}
       {job?.status === 'cancelled' && <p className="card-note">{t('cancelled')}</p>}
-      {job?.status === 'error' && job.error && (
+      {problem && (
         <Alert
-          type="error"
+          type={problem.code === 'suspicious_archive' || problem.code === 'password_archive' ? 'warning' : 'error'}
           showIcon
-          title={describeProblem(t, 'err', job.error)}
-          action={helpLink(topicFor(job.error))}
+          title={describeProblem(t, 'err', problem)}
+          action={
+            <span className="card-actions">
+              {problem.code === 'suspicious_archive' && (
+                <Button size="small" onClick={() => onConvert({ force: true })}>
+                  {t('continueAnyway')}
+                </Button>
+              )}
+              {helpLink(topicFor(problem))}
+            </span>
+          }
         />
       )}
+      {needsPassword && <PasswordForm item={item} t={t} onSubmit={(password) => onConvert({ password })} />}
       {output && (
         <Alert
           type={warnings.length ? 'warning' : 'success'}

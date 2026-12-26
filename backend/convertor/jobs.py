@@ -1,7 +1,6 @@
 """Coada de conversii. Fișierele se convertesc pe rând, în fundal."""
 
 import logging
-import os
 import queue
 import re
 import threading
@@ -11,7 +10,8 @@ from pathlib import Path
 
 from . import documents, router
 from .errors import Cancelled, ConversionError, storage_problem
-from .formats import kind_of, targets_for
+from .formats import ARCHIVE_TARGETS, kind_of, split_name, targets_for
+from .processes import rename
 
 log = logging.getLogger(__name__)
 
@@ -37,17 +37,20 @@ class JobQueue:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
-    def add(self, job_id: str, source: str, target: str, folder: str | None) -> None:
-        self._put(job_id, [source], target, folder, None)
+    def add(self, job_id: str, source: str, target: str, folder: str | None,
+            password: str | None = None, force: bool = False) -> None:
+        self._put(job_id, [source], target, folder, None, password, force)
 
-    def merge(self, job_id: str, sources: list[str], name: str, folder: str | None) -> None:
-        """Mai multe imagini într-un singur PDF."""
-        self._put(job_id, sources, "pdf", folder, name)
+    def merge(self, job_id: str, sources: list[str], name: str, folder: str | None,
+              target: str = "pdf") -> None:
+        """Mai multe imagini într-un singur PDF sau mai multe fișiere într-o arhivă."""
+        self._put(job_id, sources, target, folder, name)
 
-    def _put(self, job_id, sources: list[str], target: str, folder: str | None, name: str | None) -> None:
+    def _put(self, job_id, sources: list[str], target: str, folder: str | None, name: str | None,
+             password: str | None = None, force: bool = False) -> None:
         self._cancels[job_id] = threading.Event()
         paths = [Path(source) for source in sources]
-        self._queue.put((job_id, paths, target, Path(folder) if folder else None, name))
+        self._queue.put((job_id, paths, target, Path(folder) if folder else None, name, password, force))
 
     def cancel(self, job_id: str) -> None:
         event = self._cancels.get(job_id)
@@ -66,10 +69,10 @@ class JobQueue:
             job = self._queue.get()
             if job is None:
                 return
-            job_id, sources, target, folder, name = job
+            job_id, *details = job
             cancel = self._cancels[job_id]
             try:
-                self._run(job_id, sources, target, folder, name, cancel)
+                self._run(job_id, *details, cancel)
             except Cancelled:
                 self._emit(job_id, status="cancelled")
             except ConversionError as error:
@@ -87,7 +90,7 @@ class JobQueue:
         self._on_event({"jobId": job_id, **data})
 
     def _run(self, job_id, sources: list[Path], target: str, folder: Path | None,
-             name: str | None, cancel) -> None:
+             name: str | None, password: str | None, force: bool, cancel) -> None:
         if cancel.is_set():
             raise Cancelled
         merged = name is not None
@@ -95,11 +98,15 @@ class JobQueue:
         for path in sources:
             if not path.is_file():
                 raise ConversionError("missing_source")
-            ext = path.suffix[1:].lower()
-            if target not in targets_for(ext) or merged and kind_of(ext) != "image":
+            ext = split_name(path.name)[1]
+            if merged:
+                allowed = target in ARCHIVE_TARGETS or target == "pdf" and kind_of(ext) == "image"
+            else:
+                allowed = target in targets_for(ext)
+            if not allowed:
                 raise ConversionError("unsupported", source=ext.upper(), target=target.upper())
         if merged:
-            name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")[:80] or "PDF"
+            name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")[:80] or target.upper()
         folder = folder or source.parent
         if not folder.is_dir():
             raise ConversionError("missing_folder")
@@ -121,13 +128,13 @@ class JobQueue:
             partial.touch()
             partial.unlink()
             if merged:
-                router.merge_images(sources, partial, on_progress, warnings.append, cancel)
+                router.merge(sources, partial, target, on_progress, warnings.append, cancel)
             else:
                 router.convert(source, partial, target, on_progress, warnings.append, cancel,
-                               self._engines)
+                               self._engines, password, force)
             # Mai multe pagini sau foi ajung într-un folder.
-            output = free_path(folder, name or source.stem, "" if partial.is_dir() else target)
-            os.rename(partial, output)
+            output = free_path(folder, name or split_name(source.name)[0], "" if partial.is_dir() else target)
+            rename(partial, output)
         finally:
             with suppress(OSError):  # de exemplu, un disc blocat la scriere
                 documents.remove(partial)

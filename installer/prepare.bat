@@ -1,5 +1,5 @@
 @echo off
-rem Instaleaza ce lipseste si construieste interfata. Chemat de porneste.bat si impacheteaza.bat.
+rem Instaleaza ce lipseste si construieste interfata. Chemat de start.bat si build.bat.
 cd /d "%~dp0.."
 set "PY=%CD%\backend\.venv\Scripts\python.exe"
 

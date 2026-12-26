@@ -185,8 +185,9 @@ footer {
   gap: 8px 16px;
 }
 
+/* Când butoanele nu mai încap lângă el, trec pe rândul următor. */
 .save-to {
-  min-width: 0;
+  min-width: min(100%, 300px);
   flex: 1;
   display: flex;
   align-items: center;
@@ -197,6 +198,17 @@ footer {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.footer-actions:empty {
+  display: none;
 }
 
 .clean {
@@ -232,4 +244,13 @@ footer {
 
 .ant-select-dropdown .ant-select-item-group {
   color: #5b6475;
+}
+
+.password {
+  display: flex;
+  gap: 8px;
+}
+
+.password .ant-input-affix-wrapper {
+  max-width: 320px;
 }

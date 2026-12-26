@@ -1,12 +1,14 @@
 """Alege pașii unei conversii. De exemplu, o imagine ajunge în Word prin PDF."""
 
+import math
 import tempfile
 import threading
 from pathlib import Path
 
 from . import documents, settings, video
 from .errors import ConversionError
-from .formats import AUDIO_TARGETS, IMAGE_TARGETS, TEXT_TARGETS, VIDEO_TARGETS, kind_of
+from .formats import ARCHIVE_TARGETS, AUDIO_TARGETS, IMAGE_TARGETS, TEXT_TARGETS, VIDEO_TARGETS, kind_of, split_name
+from .processes import long_path
 
 OFFICE_ONLY = ("doc", "xls", "ods", "ppt", "odp")
 PANDOC_TARGETS = [target for target in TEXT_TARGETS if target != "doc"]
@@ -53,8 +55,17 @@ def steps(ext: str, target: str, installed: list[str]) -> list[tuple[str, str]]:
 
 
 def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
-            cancel: threading.Event, installed: list[str]) -> None:
-    ext = source.suffix[1:].lower()
+            cancel: threading.Event, installed: list[str], password: str | None = None,
+            force: bool = False) -> None:
+    stem, ext = split_name(source.name)
+    if kind_of(ext) == "archive":
+        job = {"sources": [str(source)], "name": stem, "password": password, "force": force}
+        # Conținutul stă un timp lângă rezultat, pentru că acolo este ales locul cu spațiu.
+        # Folderul este șters de aici, ca să dispară și când procesul este oprit.
+        with tempfile.TemporaryDirectory(prefix=".convertall-", dir=long_path(dest.parent),
+                                         ignore_cleanup_errors=True) as work:
+            _run_archives({**job, "work": work}, dest, target, on_progress, on_warning, cancel)
+        return
     if kind_of(ext) in ("audio", "video") or ext == "gif" and target in VIDEO_TARGETS:
         clean_metadata = settings.load()["clean_metadata"]
         if target in AUDIO_TARGETS:
@@ -97,7 +108,18 @@ def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
         on_warning(warning)
 
 
-def merge_images(sources: list[Path], dest: Path, on_progress, on_warning,
-                 cancel: threading.Event) -> None:
+def _run_archives(job: dict, dest: Path, target: str, on_progress, on_warning,
+                  cancel: threading.Event) -> None:
+    # Fără limită de timp: o arhivă mare și sănătoasă poate dura mult, iar progresul se vede.
+    documents.run_worker("archives", job, dest, target, on_progress, on_warning, cancel, timeout=math.inf)
+
+
+def merge(sources: list[Path], dest: Path, target: str, on_progress, on_warning,
+          cancel: threading.Event) -> None:
+    """Mai multe fișiere într-unul singur: imagini într-un PDF sau orice într-o arhivă."""
+    if target in ARCHIVE_TARGETS:
+        job = {"sources": [str(path) for path in sources], "pack": True}
+        _run_archives(job, dest, target, on_progress, on_warning, cancel)
+        return
     documents.run_worker("images", [str(path) for path in sources], dest, "pdf",
                          on_progress, on_warning, cancel)

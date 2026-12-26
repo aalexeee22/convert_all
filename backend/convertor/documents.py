@@ -13,7 +13,7 @@ from pathlib import Path
 from . import pandoc, worker
 from .errors import Cancelled, ConversionError
 from .formats import kind_of
-from .processes import IS_WINDOWS, TIMEOUT_SECONDS, kill_tree, run_program
+from .processes import IS_WINDOWS, TIMEOUT_SECONDS, kill_tree, long_path, run_program
 
 
 # Mult peste orice document obișnuit: textul fără poze, apoi tot conținutul.
@@ -140,19 +140,21 @@ def _run_libreoffice(source: Path, dest: Path, target: str, cancel: threading.Ev
         shutil.move(result, dest)
 
 
-def run_worker(engine: str, source: Path | list[str], dest: Path, target: str,
-                on_progress, on_warning, cancel: threading.Event) -> None:
+def run_worker(engine: str, source: Path | list[str] | dict, dest: Path, target: str, on_progress,
+               on_warning, cancel: threading.Event, timeout: float = TIMEOUT_SECONDS) -> None:
     """Rulează o funcție din worker.py în alt proces, care poate fi oprit oricând."""
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     process = context.Process(
-        target=worker.run, args=(engine, sender, source if isinstance(source, list) else str(source), str(dest), target), daemon=True
+        target=worker.run,
+        args=(engine, sender, str(source) if isinstance(source, Path) else source, str(dest), target),
+        daemon=True,
     )
     process.start()
     sender.close()
     owned_pid = None
     outcome = None
-    deadline = time.monotonic() + TIMEOUT_SECONDS
+    deadline = time.monotonic() + timeout
     try:
         while outcome is None:
             if cancel.is_set():
@@ -213,9 +215,16 @@ def _check_size(source: Path) -> None:
 def remove(path: Path) -> None:
     """Un rezultat poate fi un fișier sau un folder cu mai multe pagini."""
     if path.is_dir():
-        shutil.rmtree(path, ignore_errors=True)
+        shutil.rmtree(long_path(path), ignore_errors=True)
     else:
         path.unlink(missing_ok=True)
+
+
+def is_empty(path: Path) -> bool:
+    """Pe Windows, un folder are mărimea 0 chiar dacă are fișiere în el."""
+    if path.is_dir():
+        return not any(path.iterdir())
+    return not path.exists() or path.stat().st_size == 0
 
 
 def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
@@ -235,7 +244,7 @@ def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
                 pandoc.convert(source, dest, target, on_warning, cancel, from_pdf, title)
             else:
                 run_worker(engine, source, dest, target, on_progress, on_warning, cancel)
-            if not dest.exists() or dest.stat().st_size == 0:
+            if is_empty(dest):
                 raise ConversionError("no_output")
         except ConversionError as error:
             remove(dest)

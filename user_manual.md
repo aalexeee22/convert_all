@@ -6,7 +6,7 @@ Convert All schimbă formatul fișierelor, de exemplu din PDF în Word, din poze
 
 Faceți dublu clic pe iconița **Convert All** de pe desktop: un pătrat albastru cu două săgeți albe.
 
-**Dacă iconița lipsește:** deschideți folderul **ConvertAll** și faceți dublu clic pe **Pune iconita pe desktop**. Folderul nu trebuie mutat sau șters după aceea, pentru că iconița nu va mai funcționa.
+**Dacă iconița lipsește:** deschideți folderul **ConvertAll** și faceți dublu clic pe **Create desktop shortcut**. Folderul nu trebuie mutat sau șters după aceea, pentru că iconița nu va mai funcționa.
 
 **Dacă apare „Windows protected your PC”:** Windows afișează mesajul pentru aplicațiile pe care nu le cunoaște. Dacă aplicația provine de la o persoană de încredere, apăsați **More info**, apoi **Run anyway**.
 
@@ -33,6 +33,7 @@ Ultimele fișiere adăugate apar primele în listă. Sub numele fiecărui fișie
 | Imagini: JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | alte imagini, PDF, documente, Excel, PowerPoint |
 | Audio: MP3, WAV, M4A, FLAC, OGG, OPUS, WMA și altele | alte formate audio |
 | Video: MP4, MKV, AVI, MOV, WEBM, WMV și altele | alte formate video, GIF, audio |
+| Arhive: ZIP, 7Z, RAR, TAR, TAR.GZ | dezarhivare în folder, ZIP, 7Z, TAR, TAR.GZ |
 
 Formatele DOC, XLS, PPT, ODS și ODP, precum și conversia din PowerPoint în PDF sau imagini, necesită Microsoft Office, LibreOffice sau WPS.
 
@@ -51,6 +52,20 @@ Formatele DOC, XLS, PPT, ODS și ODP, precum și conversia din PowerPoint în PD
 2. Apăsați **Un singur PDF din imagini**, în partea de jos.
 
 Paginile urmează ordinea din listă, de sus în jos.
+
+### Arhive
+
+**Dezarhivare:** adăugați arhiva, lăsați alegerea **Folder** și apăsați **Dezarhivare**. Conținutul ajunge într-un folder nou, cu numele arhivei, lângă ea.
+
+**Alt tip de arhivă:** alegeți ZIP, 7Z, TAR sau TAR.GZ în loc de **Folder**. O arhivă RAR poate fi citită și transformată, dar nu poate fi creată, pentru că formatul aparține WinRAR.
+
+**Arhivare:** adăugați cel puțin două fișiere, de orice tip, apoi apăsați **O singură arhivă**, în partea de jos, și alegeți formatul. ZIP se deschide pe orice calculator. 7Z ocupă de obicei mai puțin, dar durează mai mult.
+
+**Arhivă cu parolă:** aplicația cere parola. Rezultatul nu mai este protejat, iar aplicația nu creează arhive cu parolă.
+
+**Arhivă din mai multe părți:** păstrați toate părțile RAR în același folder și adăugați doar prima, cea cu **part1** în nume.
+
+**Avertisment de siguranță:** o arhivă mică, făcută să umple discul, este oprită și apare butonul **Continuare oricum**. Folosiți-l doar dacă aveți încredere în sursa arhivei. Arhivele mari obișnuite nu sunt oprite.
 
 ### Rezultate cu mai multe fișiere
 
@@ -80,7 +95,9 @@ Explicațiile se găsesc și în aplicație, la **Ajutor**. Când o conversie nu
 |---|---|
 | Documentul arată puțin diferit | Este normal la conversia din PDF. Verificați listele, tabelele și partea de sus a paginilor. |
 | Textul din imagini are greșeli | Folosiți o imagine clară și dreaptă și verificați limba aplicației. |
-| Fișierul are parolă | Deschideți-l în programul lui, salvați o copie fără parolă și convertiți copia. |
+| Fișierul are parolă | Deschideți-l în programul lui, salvați o copie fără parolă și convertiți copia. La arhive, parola se scrie direct în aplicație. |
+| „Elemente omise din motive de siguranță” | Arhiva conținea linkuri sau fișiere care ar fi ajuns în afara folderului ales. Restul fișierelor au fost extrase. |
+| Metoda de comprimare a arhivei nu este acceptată | Deschideți arhiva în programul cu care a fost făcută și salvați-o ca ZIP obișnuit. |
 | Un format Office nu este disponibil | Este necesar Microsoft Office, LibreOffice sau WPS. LibreOffice este gratuit. După instalare, redeschideți aplicația. |
 | „Documentul nu conține tabele” | În Excel și CSV ajung doar tabelele. Pentru text, alegeți DOCX sau TXT. |
 | O imagine din Markdown a devenit link | Imaginea era pe internet, iar aplicația nu se conectează. Salvați-o lângă fișier și folosiți-o de acolo. |

@@ -52,11 +52,18 @@ def _clean(text: str, language: str) -> str:
     return "•" + text[1:] if text[0] in "*®»" and text[1:2] in ("", " ") else text
 
 
-def _is_text(lines: list[str]) -> bool:
+def _is_text(lines: list[tuple[str, pymupdf.Rect]], font: pymupdf.Font) -> bool:
     """Într-o fotografie se „citesc” semne la întâmplare, nu cuvinte."""
-    words = " ".join(lines).split()
+    words = " ".join(text for text, _ in lines).split()
     real = [word for word in words if re.fullmatch(r"\W*(?:[^\W\d_]{3,}|\d[\d.,/:-]*\d)\W*", word)]
-    return bool(real) and len(real) >= len(words) * 0.35
+    if not real or sum(map(len, real)) < sum(map(len, words)) * 0.6:
+        return False
+    # Literele adevărate au cam aceleași proporții pe toată pagina, petele dintr-o poză nu.
+    shapes = [box.height * font.text_length(text, 1) / max(0.1, box.width)
+              for text, box in lines for _ in text]
+    usual = statistics.median(shapes)
+    alike = sum(usual * 0.65 < shape < usual * 1.5 for shape in shapes)
+    return alike >= len(shapes) * 0.85
 
 
 def _join_bullets(lines: list) -> list:
@@ -80,7 +87,7 @@ def recognise(document, on_progress) -> tuple[int, int]:
         on_progress(round(index / len(scanned) * 100))
         page = document[number]
         lines = _lines(page, language)
-        if not _is_text([text for text, _ in lines]):
+        if not _is_text(lines, font):
             continue
         lines = _join_bullets([(_clean(text, language), box) for text, box in lines])
         # Lățimea rândului spune mai bine decât înălțimea lui cât de mari sunt literele.

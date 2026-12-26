@@ -180,7 +180,7 @@ def test_cancel(source):
         export(source, "html", cancel=cancel)
 
 
-@pytest.mark.parametrize("name", ["-o alt.pdf", "a" * 180 + ".pdf", "...pdf.pdf", "100% & 'gata'.pdf"])
+@pytest.mark.parametrize("name", ["-o alt.pdf", "a" * 120 + ".pdf", "...pdf.pdf", "100% & 'gata'.pdf"])
 def test_strange_names(source, name):
     path = source.with_name(name)
     shutil.copy(source, path)

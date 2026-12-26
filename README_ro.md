@@ -13,25 +13,26 @@ Aplicație desktop care convertește fișiere fără internet. Trageți un fiși
 | Imagini: JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | între ele, PDF, documente, tabele, PPTX; GIF și în video |
 | Audio: MP3, WAV, M4A, FLAC, OGG, OPUS, WMA, AAC, AIFF, MKA | MP3, WAV, M4A, FLAC, OGG, OPUS, WMA |
 | Video: MP4, MKV, AVI, MOV, WEBM, WMV, M4V, FLV, MPG, 3GP, TS, VOB și altele | MP4, MKV, AVI, MOV, WEBM, WMV, GIF și audio |
+| Arhive: ZIP, 7Z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ | dezarhivare în folder, ZIP, 7Z, TAR, TAR.GZ |
 
 DOC, XLS, PPT, ODS și ODP, plus PowerPoint în PDF, cer Microsoft Office, LibreOffice sau WPS instalat. Restul merge fără ele. Lista exactă este în `backend/convertor/formats.py`.
 
-Pentru cine doar folosește aplicația există [user_manual.md](user_manual.md). Rezultatele testelor sunt în [result_testing.md](result_testing.md).
+Pentru cine doar folosește aplicația există [user_manual.md](user_manual.md).
 
 ## Pornire pe Windows
 
 Sunt necesare Python 3.11 sau mai nou și Node.js 22.12 sau mai nou. Internetul este necesar doar pentru instalarea pachetelor.
 
-- **`porneste.bat`** pornește aplicația din cod. Este util în timpul dezvoltării.
-- **`impacheteaza.bat`** face aplicația finală în `pachet\ConvertAll` și îi pune iconița pe desktop.
+- **`start.bat`** pornește aplicația din cod. Este util în timpul dezvoltării.
+- **`build.bat`** face aplicația finală în `dist\ConvertAll` și îi pune iconița pe desktop.
 
-Pentru alt calculator, copiați tot folderul `pachet\ConvertAll` și deschideți acolo `Pune iconita pe desktop.bat`. Pe acel calculator nu trebuie instalat Python sau Node.js. Fereastra folosește Microsoft Edge WebView2, care vine cu Windows 11 și există pe majoritatea calculatoarelor cu Windows 10.
+Pentru alt calculator, copiați tot folderul `dist\ConvertAll` și deschideți acolo `Create desktop shortcut.bat`. Pe acel calculator nu trebuie instalat Python sau Node.js. Fereastra folosește Microsoft Edge WebView2, care vine cu Windows 11 și există pe majoritatea calculatoarelor cu Windows 10.
 
 Aplicația nu este semnată digital, deci Windows poate afișa un avertisment la prima pornire: „More info”, apoi „Run anyway”.
 
 ## Pornire pe Linux și Mac
 
-`./impacheteaza.sh` face pachetul pentru sistemul pe care rulează. Pachetul de Mac trebuie făcut pe un Mac. Pe Mac aplicația nu a fost testată și caută doar LibreOffice, nu și Word.
+`./build.sh` face pachetul pentru sistemul pe care rulează. Pachetul de Mac trebuie făcut pe un Mac. Pe Mac aplicația nu a fost testată și caută doar LibreOffice, nu și Word.
 
 ## Cum funcționează
 
@@ -45,6 +46,7 @@ Python: coada de conversii
         +-- PDF în Word ......... pdf2docx
         +-- text din imagini .... Tesseract, din PyMuPDF
         +-- Excel, CSV .......... openpyxl
+        +-- arhive .............. zipfile, py7zr, tarfile, unrar
         +-- text și documente ... Pandoc
         +-- fișiere Office ...... Microsoft Office > LibreOffice > WPS > dxpdf
 ```
@@ -68,13 +70,15 @@ Python: coada de conversii
 
 **Video:** dacă filmul are deja un format intern potrivit, este doar reambalat, rapid și fără pierderi. Altfel este recodat. Subtitrările se păstrează unde formatul permite. Locația, data și titlul se șterg implicit, la video și la poze, iar o bifă din aplicație le păstrează.
 
+**Arhive:** RAR poate fi doar citit, pentru că formatul este proprietar. Parola se cere în aplicație, iar arhivele noi nu au parolă. Căile care ies din folder și linkurile sunt omise, iar numele nepermise pe Windows sunt schimbate. O arhivă care depășește 1 GB și se extinde de peste 200 de ori, sau are peste 200 000 de elemente, cere confirmare. Se numără ce se scrie efectiv, nu ce declară arhiva, iar pe disc rămân mereu liberi 300 MB. Pe Windows, fișierele extrase păstrează semnul „descărcat de pe internet”.
+
 **PDF în Word:** pdf2docx face conversia, iar `pdf.py` repară ce nu știe el: liste, linkuri, tabele fără linii, antet, subsol și titluri.
 
 ## Structura
 
 ```
 convert_all/
-  porneste.bat, impacheteaza.bat, impacheteaza.sh
+  start.bat, build.bat, build.sh
   backend/
     main.py              pornește fereastra
     convertor/
@@ -91,6 +95,8 @@ convert_all/
       pandoc.py          Pandoc: clean.lua curăță documentul, from_pdf.lua reface listele din PDF
       reference.docx     stilul documentelor Word făcute cu Pandoc
       video.py           FFmpeg: video, audio și GIF
+      archives.py        arhive: dezarhivare, arhivare, limite de siguranță
+      rar.py             citirea arhivelor RAR
       processes.py       pornirea și oprirea programelor externe
       settings.py        limba și bifa pentru datele ascunse
       errors.py          erorile, ca niște coduri traduse în interfață
@@ -101,7 +107,7 @@ convert_all/
     HelpDrawer.tsx       punctul de informare „Ajutor”
     i18n.ts              toate textele, în 5 limbi
     api.ts               legătura cu Python
-  impachetare/           rețeta PyInstaller și iconițele
+  installer/             rețeta PyInstaller și iconițele
 ```
 
 Preferințele se păstrează în `%APPDATA%\ConvertAll\settings.json`. Aplicația nu trimite nimic pe internet.
@@ -126,4 +132,4 @@ La fiecare push pe `main`, GitHub Actions rulează testele pe Windows, alege num
 | Majoră: schimbă mult aplicația | `major: interfață nouă` | v1.1.0 → v2.0.0 |
 | Fără versiune nouă | `docs:`, `test:`, `ci:` sau `chore:` | rămâne la fel |
 
-Un mesaj fără prefix se numără ca modificare mică. La mai multe commituri trimise deodată, contează cea mai mare modificare. Dacă un test pică, nu se publică nimic. Regula este în `.github/versiune.py`.
+Un mesaj fără prefix se numără ca modificare mică. La mai multe commituri trimise deodată, contează cea mai mare modificare. Dacă un test pică, nu se publică nimic. Regula este în `.github/next_version.py`.

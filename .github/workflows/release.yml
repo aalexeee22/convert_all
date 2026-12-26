@@ -1,6 +1,6 @@
 # La fiecare push pe main: rulează testele, calculează versiunea și publică pachetul de Windows.
-# Regula pentru versiuni este în .github/versiune.py.
-name: Versiune
+# Regula pentru versiuni este în .github/next_version.py.
+name: Release
 
 on:
   push:
@@ -14,9 +14,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  teste:
+  tests:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -30,7 +30,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: python -m pip install -r backend/requirements-dev.txt
-      - run: python -m pytest -p no:cacheprovider
+      - run: python -m pytest -p no:cacheprovider -n auto --tb=short
         working-directory: backend
       - run: npm ci --no-audit --no-fund
         working-directory: frontend
@@ -39,31 +39,31 @@ jobs:
       - run: npm run build
         working-directory: frontend
 
-  versiune:
-    needs: teste
+  version:
+    needs: tests
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
-      noua: ${{ steps.calcul.outputs.noua }}
+      next: ${{ steps.next.outputs.next }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - id: calcul
+      - id: next
         run: |
-          noua=$(python3 .github/versiune.py)
-          echo "noua=$noua" >> "$GITHUB_OUTPUT"
-          echo "Versiunea nouă: ${noua:-nu este nevoie}" >> "$GITHUB_STEP_SUMMARY"
+          next=$(python3 .github/next_version.py)
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "Versiunea nouă: ${next:-nu este nevoie}" >> "$GITHUB_STEP_SUMMARY"
 
-  publicare:
-    needs: versiune
-    if: needs.versiune.outputs.noua != ''
+  publish:
+    needs: version
+    if: needs.version.outputs.next != ''
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
       contents: write
     env:
-      VERSIUNE: ${{ needs.versiune.outputs.noua }}
+      VERSION: ${{ needs.version.outputs.next }}
     defaults:
       run:
         shell: bash
@@ -89,14 +89,14 @@ jobs:
       - name: Împachetează aplicația
         run: |
           python -m pip install -r backend/requirements-dev.txt
-          python -m PyInstaller --noconfirm --log-level WARN --distpath pachet --workpath "$RUNNER_TEMP/build" impachetare/convert_all.spec
-          cp user_manual.md "impachetare/Pune iconita pe desktop.bat" pachet/ConvertAll/
-          7z a -bso0 "ConvertAll-$VERSIUNE-windows.zip" ./pachet/ConvertAll
+          python -m PyInstaller --noconfirm --log-level WARN --distpath dist --workpath "$RUNNER_TEMP/build" installer/convert_all.spec
+          cp user_manual.md "installer/Create desktop shortcut.bat" dist/ConvertAll/
+          7z a -bso0 "ConvertAll-$VERSION-windows.zip" ./dist/ConvertAll
       - name: Publică versiunea
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          anterioara=$(git describe --tags --abbrev=0 --match 'v*.*.*' 2>/dev/null || true)
-          git log --no-merges --format='- %s' ${anterioara:+"$anterioara..HEAD"} > "$RUNNER_TEMP/note.md"
-          gh release create "$VERSIUNE" "ConvertAll-$VERSIUNE-windows.zip" \
-            --target "$GITHUB_SHA" --title "Convert All $VERSIUNE" --notes-file "$RUNNER_TEMP/note.md"
+          previous=$(git describe --tags --abbrev=0 --match 'v*.*.*' 2>/dev/null || true)
+          git log --no-merges --format='- %s' ${previous:+"$previous..HEAD"} > "$RUNNER_TEMP/note.md"
+          gh release create "$VERSION" "ConvertAll-$VERSION-windows.zip" \
+            --target "$GITHUB_SHA" --title "Convert All $VERSION" --notes-file "$RUNNER_TEMP/note.md"

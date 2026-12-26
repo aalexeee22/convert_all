@@ -13,25 +13,26 @@ A desktop application that converts files without internet. Drop a file into the
 | Images: JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | each other, PDF, documents, tables, PPTX; GIF also to video |
 | Audio: MP3, WAV, M4A, FLAC, OGG, OPUS, WMA, AAC, AIFF, MKA | MP3, WAV, M4A, FLAC, OGG, OPUS, WMA |
 | Video: MP4, MKV, AVI, MOV, WEBM, WMV, M4V, FLV, MPG, 3GP, TS, VOB and more | MP4, MKV, AVI, MOV, WEBM, WMV, GIF and audio |
+| Archives: ZIP, 7Z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ | extraction to a folder, ZIP, 7Z, TAR, TAR.GZ |
 
 DOC, XLS, PPT, ODS and ODP, as well as PowerPoint to PDF, require Microsoft Office, LibreOffice or WPS. Everything else works without them. The exact list is in `backend/convertor/formats.py`.
 
-The user manual is in [user_manual.md](user_manual.md) and the test results are in [result_testing.md](result_testing.md). Both are in Romanian.
+The user manual is in [user_manual.md](user_manual.md), in Romanian.
 
 ## Running on Windows
 
 Python 3.11 or newer and Node.js 22.12 or newer are required. Internet is needed only to install the packages.
 
-- **`porneste.bat`** starts the application from source. It is useful during development.
-- **`impacheteaza.bat`** builds the final application in `pachet\ConvertAll` and places its icon on the desktop.
+- **`start.bat`** starts the application from source. It is useful during development.
+- **`build.bat`** builds the final application in `dist\ConvertAll` and places its icon on the desktop.
 
-For another computer, copy the whole `pachet\ConvertAll` folder and open `Pune iconita pe desktop.bat` there. That computer does not need Python or Node.js. The window uses Microsoft Edge WebView2, which is included in Windows 11 and present on most Windows 10 computers.
+For another computer, copy the whole `dist\ConvertAll` folder and open `Create desktop shortcut.bat` there. That computer does not need Python or Node.js. The window uses Microsoft Edge WebView2, which is included in Windows 11 and present on most Windows 10 computers.
 
 The application is not digitally signed, so Windows may show a warning on first start: “More info”, then “Run anyway”.
 
 ## Running on Linux and Mac
 
-`./impacheteaza.sh` builds the package for the system it runs on. The Mac package must be built on a Mac. The application has not been tested on Mac, where it looks only for LibreOffice, not Word.
+`./build.sh` builds the package for the system it runs on. The Mac package must be built on a Mac. The application has not been tested on Mac, where it looks only for LibreOffice, not Word.
 
 ## How it works
 
@@ -45,6 +46,7 @@ Python: the conversion queue
         +-- PDF to Word ........... pdf2docx
         +-- text from images ...... Tesseract, from PyMuPDF
         +-- Excel, CSV ............ openpyxl
+        +-- archives .............. zipfile, py7zr, tarfile, unrar
         +-- text and documents .... Pandoc
         +-- Office files .......... Microsoft Office > LibreOffice > WPS > dxpdf
 ```
@@ -68,13 +70,15 @@ Python: the conversion queue
 
 **Video:** if the video already has a suitable internal format, it is only repackaged, quickly and without loss. Otherwise it is re-encoded. Subtitles are kept where the format allows. Location, date and title are removed by default from videos and photos, and a checkbox in the application keeps them.
 
+**Archives:** RAR can only be read, because the format is proprietary. The password is requested in the application, and new archives have no password. Paths that leave the folder and links are skipped, and names not allowed on Windows are changed. An archive that exceeds 1 GB and expands more than 200 times, or has over 200,000 entries, requires confirmation. What counts is the data actually written, not what the archive declares, and 300 MB always stay free on the disk. On Windows, extracted files keep the “downloaded from the internet” mark.
+
 **PDF to Word:** pdf2docx does the conversion, and `pdf.py` repairs what it does not handle: lists, links, tables without lines, headers, footers and headings.
 
 ## Structure
 
 ```
 convert_all/
-  porneste.bat, impacheteaza.bat, impacheteaza.sh
+  start.bat, build.bat, build.sh
   backend/
     main.py              starts the window
     convertor/
@@ -91,6 +95,8 @@ convert_all/
       pandoc.py          Pandoc: clean.lua cleans the document, from_pdf.lua rebuilds lists from PDF
       reference.docx     the style of Word documents made with Pandoc
       video.py           FFmpeg: video, audio and GIF
+      archives.py        archives: extraction, creation, safety limits
+      rar.py             reading RAR archives
       processes.py       starting and stopping external programs
       settings.py        the language and the hidden data checkbox
       errors.py          errors, as codes translated in the interface
@@ -101,7 +107,7 @@ convert_all/
     HelpDrawer.tsx       the “Help” panel
     i18n.ts              all the texts, in 5 languages
     api.ts               the link with Python
-  impachetare/           the PyInstaller recipe and the icons
+  installer/             the PyInstaller recipe and the icons
 ```
 
 Preferences are stored in `%APPDATA%\ConvertAll\settings.json`. The application sends nothing over the internet.
@@ -126,4 +132,4 @@ On every push to `main`, GitHub Actions runs the tests on Windows, chooses the v
 | Major: the application changes a lot | `major: new interface` | v1.1.0 → v2.0.0 |
 | No new version | `docs:`, `test:`, `ci:` or `chore:` | stays the same |
 
-A message without a prefix counts as a small change. When several commits are pushed together, the largest change counts. If a test fails, nothing is published. The rule is in `.github/versiune.py`.
+A message without a prefix counts as a small change. When several commits are pushed together, the largest change counts. If a test fails, nothing is published. The rule is in `.github/next_version.py`.

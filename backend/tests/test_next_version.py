@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-PATH = Path(__file__).resolve().parents[2] / ".github/versiune.py"
-spec = importlib.util.spec_from_file_location("versiune", PATH)
-versiune = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(versiune)
+PATH = Path(__file__).resolve().parents[2] / ".github/next_version.py"
+spec = importlib.util.spec_from_file_location("next_version", PATH)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
 
 
 @pytest.mark.parametrize("subjects, expected", [
@@ -22,7 +22,7 @@ spec.loader.exec_module(versiune)
     ([], None),
 ])
 def test_next_version(subjects, expected):
-    assert versiune.next_version("v1.2.3", subjects) == expected
+    assert module.next_version("v1.2.3", subjects) == expected
 
 
 def test_from_a_real_repository(tmp_path, monkeypatch, capsys):
@@ -33,7 +33,7 @@ def test_from_a_real_repository(tmp_path, monkeypatch, capsys):
                        capture_output=True)
 
     def result():
-        versiune.main()
+        module.main()
         return capsys.readouterr().out.strip()
 
     git("init", "-b", "main")

@@ -6,9 +6,9 @@ export interface SourceFile {
   folder: string
   ext: string
   size: number
-  kind: 'pdf' | 'document' | 'text' | 'sheet' | 'slides' | 'image' | 'audio' | 'video' | null
+  kind: 'pdf' | 'document' | 'text' | 'sheet' | 'slides' | 'image' | 'audio' | 'video' | 'archive' | null
   targets: string[]
-  /** Doar pentru cardul care unește mai multe imagini. */
+  /** Doar pentru cardul care unește mai multe fișiere: imagini în PDF sau orice într-o arhivă. */
   sources?: string[]
 }
 
@@ -33,8 +33,16 @@ interface BackendApi {
   set_clean_metadata(clean: boolean): Promise<void>
   pick_files(supportedLabel: string, allLabel: string): Promise<SourceFile[]>
   pick_folder(): Promise<string | null>
-  convert(jobId: string, path: string, target: string, folder: string | null): Promise<void>
+  convert(
+    jobId: string,
+    path: string,
+    target: string,
+    folder: string | null,
+    password: string | null,
+    force: boolean,
+  ): Promise<void>
   merge_images(jobId: string, paths: string[], name: string, folder: string | null): Promise<void>
+  pack(jobId: string, paths: string[], target: string, name: string, folder: string | null): Promise<void>
   cancel(jobId: string): Promise<void>
   open_result(path: string): Promise<boolean>
   reveal_result(path: string): Promise<boolean>

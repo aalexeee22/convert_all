@@ -9,14 +9,14 @@ from pathlib import Path
 import webview
 
 from . import documents, settings
-from .formats import all_extensions, kind_of, targets_for
+from .formats import all_extensions, kind_of, split_name, targets_for
 from .jobs import JobQueue
 from .processes import system_tool
 
 
 def describe(path: str) -> dict:
     file = Path(path)
-    ext = file.suffix[1:].lower()
+    ext = split_name(file.name)[1]
     return {
         "path": str(file),
         "name": file.name,
@@ -63,7 +63,9 @@ class Api:
         settings.save({"clean_metadata": clean})
 
     def pick_files(self, supported_label: str, all_label: str) -> list[dict]:
-        patterns = ";".join(f"*.{ext}" for ext in all_extensions())
+        # Fereastra de alegere nu acceptă extensii duble, de exemplu tar.gz.
+        endings = dict.fromkeys(ext.rpartition(".")[2] for ext in all_extensions())
+        patterns = ";".join(f"*.{ext}" for ext in endings)
         paths = self._window.create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=True,
             file_types=(f"{supported_label} ({patterns})", f"{all_label} (*.*)"),
@@ -74,12 +76,17 @@ class Api:
         paths = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return paths[0] if paths else None
 
-    def convert(self, job_id: str, path: str, target: str, folder: str | None = None) -> None:
-        self._jobs.add(job_id, path, target, folder)
+    def convert(self, job_id: str, path: str, target: str, folder: str | None = None,
+                password: str | None = None, force: bool = False) -> None:
+        self._jobs.add(job_id, path, target, folder, password, force)
 
     def merge_images(self, job_id: str, paths: list[str], name: str, folder: str | None = None) -> None:
         if paths:
             self._jobs.merge(job_id, [str(path) for path in paths], str(name), folder)
+
+    def pack(self, job_id: str, paths: list[str], target: str, name: str, folder: str | None = None) -> None:
+        if paths:
+            self._jobs.merge(job_id, [str(path) for path in paths], str(name), folder, target)
 
     def cancel(self, job_id: str) -> None:
         self._jobs.cancel(job_id)
