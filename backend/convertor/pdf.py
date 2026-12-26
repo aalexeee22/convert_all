@@ -9,16 +9,16 @@ from dataclasses import dataclass
 
 import pymupdf
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Pt, RGBColor
 from docx.text.paragraph import Paragraph
 from pdf2docx import Converter
 from pdf2docx.layout import Blocks as layout_blocks
 from pdf2docx.text.Lines import Lines
 
-from . import ocr
+from . import ocr, pdf_layout
 from .errors import ConversionError
 
 # Buline din fonturile Symbol și Wingdings, care altfel apar ca pătrățele.
@@ -28,6 +28,17 @@ BULLETS = {
 LIST_MARKER = re.compile(
     rf"\s*(?:[{''.join(BULLETS)}•◦▪●○■□➢✓❖◻‣⁃–—*o-]|\(?(?:\d{{1,3}}|[a-zA-Z]|[ivxIVX]{{1,5}})[.)])\s*"
 )
+# Numele din PDF pe care Word nu le găsește printre fonturile instalate.
+FONT_NAMES = {
+    "ArialMT": "Arial", "Helvetica": "Arial", "ArialNarrow": "Arial Narrow",
+    "TimesNewRomanPSMT": "Times New Roman", "TimesNewRomanPS": "Times New Roman",
+    "TimesNewRoman": "Times New Roman", "Times": "Times New Roman",
+    "CourierNewPSMT": "Courier New", "CourierNewPS": "Courier New", "CourierNew": "Courier New",
+    "Courier": "Courier New", "SymbolMT": "Symbol", "ComicSansMS": "Comic Sans MS",
+    "TrebuchetMS": "Trebuchet MS", "BookAntiqua": "Book Antiqua", "SegoeUI": "Segoe UI",
+    "CenturyGothic": "Century Gothic", "PalatinoLinotype": "Palatino Linotype",
+    "BookmanOldStyle": "Bookman Old Style",
+}
 # Antetul și subsolul se caută doar în această parte de sus și de jos a paginii.
 MARGIN = 0.12
 
@@ -66,13 +77,15 @@ def _collect_table_lines(self, *args, **kwargs):
             if row is not None and not _is_list_row(row):
                 table.append(row)
                 continue
-            if len(table) > 1:
+            # Rândurile apropiate vin uneori împreună, deși doar unul are bucăți alăturate.
+            if len(table) > 1 and sum(len(cells) > 1 for cells in table) != 1:
                 result.append(Lines([line for cells in table for line in cells]))
             table = []
     return result
 
 
 layout_blocks.Blocks.collect_stream_lines = _collect_table_lines
+pdf_layout.install()
 
 
 # --- Antet și subsol ---------------------------------------------------------
@@ -80,24 +93,42 @@ layout_blocks.Blocks.collect_stream_lines = _collect_table_lines
 
 @dataclass
 class Repeated:
-    """Un rând care apare pe toate paginile, eventual cu numărul paginii în el."""
+    """Un text care apare pe toate paginile, eventual cu numărul paginii în el."""
 
     template: str  # {page} și {total} țin locul numerelor
-    alignment: WD_ALIGN_PARAGRAPH
-    size: float
-    distance: float  # de la marginea paginii
+    box: pymupdf.Rect
+    span: dict  # prima bucată de text, pentru font
 
 
-def _edge_lines(page, top: bool) -> list[tuple[str, pymupdf.Rect, float]]:
+@dataclass
+class Band:
+    """Antetul sau subsolul: textele lui și liniile dintre ele și restul paginii."""
+
+    items: list[Repeated]
+    borders: dict  # „top” sau „bottom”, ca în pdf_layout.write_borders
+    page: pymupdf.Rect
+
+    @property
+    def rows(self) -> list[list[Repeated]]:
+        rows: list[list[Repeated]] = []
+        for item in sorted(self.items, key=lambda item: item.box.y0):
+            if rows and (item.box.y0 + item.box.y1) / 2 < rows[-1][0].box.y1:
+                rows[-1].append(item)
+            else:
+                rows.append([item])
+        return [sorted(row, key=lambda item: item.box.x0) for row in rows]
+
+
+def _edge_lines(page, top: bool) -> list[tuple[str, pymupdf.Rect, dict]]:
     height = page.rect.height
     found = []
-    for block in page.get_text("dict")["blocks"]:
+    for block in page.get_text("rawdict")["blocks"]:
         for line in block.get("lines", []):
-            text = "".join(span["text"] for span in line["spans"]).strip()
+            text = "".join(c["c"] for span in line["spans"] for c in span["chars"]).strip()
             box = pymupdf.Rect(line["bbox"])
             inside = box.y1 < height * MARGIN if top else box.y0 > height * (1 - MARGIN)
             if text and inside:
-                found.append((text, box, line["spans"][0]["size"]))
+                found.append((text, box, line["spans"][0]))
     return found
 
 
@@ -121,27 +152,51 @@ def _alignment(box: pymupdf.Rect, width: float) -> WD_ALIGN_PARAGRAPH:
     return WD_ALIGN_PARAGRAPH.LEFT if left < right else WD_ALIGN_PARAGRAPH.RIGHT
 
 
-def extract_repeated(document, top: bool) -> list[Repeated]:
+def _color(parts) -> int:
+    red, green, blue = (round(part * 255) for part in (parts if len(parts) == 3 else (0, 0, 0)))
+    return red << 16 | green << 8 | blue
+
+
+def _take_rule(page, items: list[Repeated], top: bool) -> dict:
+    """Linia dintre antet sau subsol și text. O scoate din pagină."""
+    edge = max(i.box.y1 for i in items) if top else min(i.box.y0 for i in items)
+    for drawing in page.get_drawings():
+        box = drawing["rect"]
+        distance = box.y0 - edge if top else edge - box.y1
+        if box.height > 3 or box.width < page.rect.width * 0.4 or not -4 < distance < 12:
+            continue
+        page.add_redact_annot(box + (-1, -0.5, 1, 0.5))
+        page.apply_redactions(
+            images=pymupdf.PDF_REDACT_IMAGE_NONE, text=pymupdf.PDF_REDACT_TEXT_NONE,
+            graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+        )
+        color = drawing.get("fill") or drawing.get("color") or (0, 0, 0)
+        width = max(box.height, drawing.get("width") or 0, 0.5)
+        return {"bottom" if top else "top": (max(distance, 0), width, _color(color))}
+    return {}
+
+
+def extract_repeated(document, top: bool) -> Band | None:
     """Găsește rândurile repetate, le scoate din pagini și le întoarce."""
     total = len(document)
     if total < 2 or len({(round(p.rect.width), round(p.rect.height)) for p in document}) > 1:
-        return []
+        return None
     pages = [_edge_lines(page, top) for page in document]
     counts = Counter()
     for number, lines in enumerate(pages, 1):
-        counts.update(set().union(*(_templates(text, number, total) for text, _, _ in lines)))
+        counts.update(set().union(*(_templates(text, number, total) for text, *_ in lines)))
     common = {template for template, count in counts.items() if count == total}
 
     chosen: list[Repeated] = []
-    for text, box, size in pages[0]:
+    for text, box, span in pages[0]:
         # Varianta cu cele mai multe numere înlocuite este cea mai utilă.
         options = sorted(_templates(text, 1, total) & common, key=lambda t: -t.count("{"))
         if options:
-            distance = box.y0 if top else document[0].rect.height - box.y1
-            chosen.append(Repeated(options[0], _alignment(box, document[0].rect.width), size, distance))
+            chosen.append(Repeated(options[0], box, span))
     if not chosen:
-        return []
+        return None
 
+    borders = {}
     templates = {item.template for item in chosen}
     for number, page in enumerate(document, 1):
         for text, box, _ in pages[number - 1]:
@@ -150,13 +205,14 @@ def extract_repeated(document, top: bool) -> list[Repeated]:
         page.apply_redactions(
             images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE
         )
-    return chosen
+        borders = _take_rule(page, chosen, top) or borders
+    return Band(chosen, borders, document[0].rect)
 
 
-def _add_field(paragraph, code: str, size) -> None:
+def _add_field(paragraph, code: str) -> list:
+    runs = []
     for kind in ("begin", code, "end"):
         run = paragraph.add_run()
-        run.font.size = size
         if kind == code:
             element = OxmlElement("w:instrText")
             element.text = code
@@ -164,20 +220,61 @@ def _add_field(paragraph, code: str, size) -> None:
             element = OxmlElement("w:fldChar")
             element.set(qn("w:fldCharType"), kind)
         run._r.append(element)
+        runs.append(run)
+    return runs
 
 
-def _write_repeated(part, items: list[Repeated]) -> None:
+def _write_item(paragraph, item: Repeated) -> None:
+    runs = []
+    for piece in re.split(r"(\{page\}|\{total\})", item.template):
+        if piece in ("{page}", "{total}"):
+            runs += _add_field(paragraph, "PAGE" if piece == "{page}" else "NUMPAGES")
+        elif piece:
+            runs.append(paragraph.add_run(piece))
+    name = re.split(r"[-,]", item.span["font"].split("+")[-1])[0]
+    chars = [(c["c"], c["origin"][0], c["bbox"][2]) for c in item.span["chars"]]
+    spacing = pdf_layout.char_spacing(chars, item.span["size"])
+    for run in runs:
+        if spacing:
+            pdf_layout.write_char_spacing(run, spacing)
+        run.font.size = Pt(round(item.span["size"] * 2) / 2)
+        run.font.name = name
+        run.font.bold = bool(item.span["flags"] & pymupdf.TEXT_FONT_BOLD)
+        run.font.italic = bool(item.span["flags"] & pymupdf.TEXT_FONT_ITALIC)
+        run.font.color.rgb = RGBColor.from_string(f"{item.span['color']:06X}")
+
+
+def _write_band(part, band: Band, left_margin: float) -> None:
     part.is_linked_to_previous = False
-    for number, item in enumerate(items):
+    rows = band.rows
+    for number, row in enumerate(rows):
         paragraph = part.paragraphs[0] if number == 0 else part.add_paragraph()
-        paragraph.alignment = item.alignment
-        paragraph.paragraph_format.space_after = Pt(0)
-        size = Pt(round(item.size * 2) / 2)
-        for piece in re.split(r"(\{page\}|\{total\})", item.template):
-            if piece in ("{page}", "{total}"):
-                _add_field(paragraph, "PAGE" if piece == "{page}" else "NUMPAGES", size)
-            elif piece:
-                paragraph.add_run(piece).font.size = size
+        form = paragraph.paragraph_format
+        form.space_before = form.space_after = Pt(0)
+        form.line_spacing = Pt(round(max(item.span["size"] for item in row) * 1.17, 1))
+        if len(row) == 1:
+            form.alignment = _alignment(row[0].box, band.page.width)
+        else:
+            form.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        if form.alignment == WD_ALIGN_PARAGRAPH.LEFT:
+            form.left_indent = Pt(max(row[0].box.x0 - left_margin, 0))
+        for index, item in enumerate(row):
+            if index:
+                paragraph.add_run().add_tab()
+                centre = (item.box.x0 + item.box.x1) / 2
+                if abs(centre - band.page.width / 2) < band.page.width * 0.04:
+                    position, kind = centre, WD_TAB_ALIGNMENT.CENTER
+                elif index == len(row) - 1:
+                    position, kind = item.box.x1, WD_TAB_ALIGNMENT.RIGHT
+                else:
+                    position, kind = item.box.x0, WD_TAB_ALIGNMENT.LEFT
+                form.tab_stops.add_tab_stop(Pt(position - left_margin), kind)
+            _write_item(paragraph, item)
+        sides = {"top"} if number == 0 else set()
+        sides |= {"bottom"} if number == len(rows) - 1 else set()
+        pdf_layout.write_borders(
+            paragraph, {side: value for side, value in band.borders.items() if side in sides}
+        )
 
 
 # --- Conversia ---------------------------------------------------------------
@@ -200,6 +297,32 @@ def _fix_bullets(document) -> None:
                 visit(cell)
 
     visit(document)
+
+
+def _fix_fonts(document) -> None:
+    # Antetul se atinge doar dacă există: altfel python-docx creează unul gol, care ocupă loc.
+    first = document.sections[0]
+    bands = [band._element for band in (first.header, first.footer) if not band.is_linked_to_previous]
+    for part in (document.element.body, *bands):
+        for fonts in part.iter(qn("w:rFonts")):
+            for key, name in fonts.attrib.items():
+                fonts.set(key, FONT_NAMES.get(name, name))
+
+
+def _join_section_breaks(document) -> None:
+    """Sfârșitul de secțiune ocupă un rând gol. Trece în paragraful de dinaintea lui."""
+    for section in document.element.body.xpath("./w:p/w:pPr/w:sectPr"):
+        paragraph = section.getparent().getparent()
+        before = paragraph.getprevious()
+        form = Paragraph(paragraph, document).paragraph_format
+        if len(paragraph) > 1 or form.space_after:
+            continue
+        if before is not None and before.tag == qn("w:p") and not before.xpath("./w:pPr/w:sectPr"):
+            before.get_or_add_pPr().append(section)
+            paragraph.getparent().remove(paragraph)
+        else:
+            form.space_before = form.space_after = Pt(0)
+            form.line_spacing = Pt(1)
 
 
 def _fix_colors(document) -> None:
@@ -344,10 +467,11 @@ def convert(source: str, dest: str, on_progress, on_warning) -> None:
             on_warning({"code": "ocr", "params": {}})
         elif not any(page.get_text().strip() for page in pdf):
             on_warning({"code": "scanned", "params": {}})
-        header = footer = []
+        header = footer = None
         with suppress(Exception):  # fără ele, documentul rămâne corect, doar mai simplu
             header, footer = extract_repeated(pdf, top=True), extract_repeated(pdf, top=False)
-        converter.convert(dest)
+        # Cu antet, textul începe exact unde începea, altfel Word îl împinge mai jos.
+        converter.convert(dest, page_margin_factor_top=1.0 if header else 0.5)
     finally:
         converter.close()
 
@@ -355,18 +479,22 @@ def convert(source: str, dest: str, on_progress, on_warning) -> None:
     _fix_bullets(document)
     _fix_links(document)
     _fix_colors(document)
+    _join_section_breaks(document)
     _mark_headings(document)
     # Celelalte secțiuni moștenesc antetul și subsolul primeia.
     first = document.sections[0]
+    left = first.left_margin.pt
     if header:
-        _write_repeated(first.header, header)
+        _write_band(first.header, header, left)
     if footer:
-        _write_repeated(first.footer, footer)
+        _write_band(first.footer, footer, left)
     for section in document.sections:
         if header:
-            section.header_distance = Pt(min(item.distance for item in header))
+            section.header_distance = Pt(min(item.box.y0 for item in header.items))
         if footer:
-            section.footer_distance = Pt(min(item.distance for item in footer))
+            lowest = max(item.box.y1 for item in footer.items)
+            section.footer_distance = Pt(max(footer.page.height - lowest, 0))
+    _fix_fonts(document)
     # Altfel, autorul ar fi „python-docx”.
     document.core_properties.author = document.core_properties.comments = ""
     document.save(dest)
