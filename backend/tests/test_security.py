@@ -203,6 +203,7 @@ def test_only_own_results_can_be_opened(tmp_path, monkeypatch):
 def test_private_methods_are_not_exposed():
     public = {name for name in dir(api.Api) if not name.startswith("_")}
     assert public == {"get_info", "set_language", "set_clean_metadata", "pick_files", "pick_folder", "convert",
+                      "merge_images",
                       "cancel", "open_result", "reveal_result"}
 
 

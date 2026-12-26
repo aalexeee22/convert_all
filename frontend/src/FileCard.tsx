@@ -1,10 +1,14 @@
 import {
   CloseOutlined,
-  FileMarkdownFilled,
+  FileExcelFilled,
+  FileImageFilled,
   FilePdfFilled,
+  FilePptFilled,
+  FileTextFilled,
   FileUnknownFilled,
   FileWordFilled,
   FolderOpenOutlined,
+  SoundFilled,
   VideoCameraFilled,
 } from '@ant-design/icons'
 import { Alert, Button, Progress, Select, Tag, Tooltip } from 'antd'
@@ -22,7 +26,11 @@ export interface Item {
 const ICONS = {
   pdf: <FilePdfFilled style={{ color: '#e5484d' }} />,
   document: <FileWordFilled style={{ color: '#2f6fed' }} />,
-  markdown: <FileMarkdownFilled style={{ color: '#0f8a72' }} />,
+  text: <FileTextFilled style={{ color: '#52617a' }} />,
+  sheet: <FileExcelFilled style={{ color: '#1a8a4c' }} />,
+  slides: <FilePptFilled style={{ color: '#d2541b' }} />,
+  image: <FileImageFilled style={{ color: '#0f8a72' }} />,
+  audio: <SoundFilled style={{ color: '#c2410c' }} />,
   video: <VideoCameraFilled style={{ color: '#8e4ec6' }} />,
   unknown: <FileUnknownFilled style={{ color: '#8c8c8c' }} />,
 }
@@ -37,6 +45,28 @@ function formatSize(bytes: number, language: string): string {
   }
   const digits = unit > 0 && value < 10 ? 1 : 0
   return `${value.toLocaleString(language, { maximumFractionDigits: digits })} ${units[unit]}`
+}
+
+const GROUPS = [
+  ['groupDocuments', ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'html', 'md', 'epub']],
+  ['groupTables', ['xlsx', 'xls', 'ods', 'csv']],
+  ['groupSlides', ['pptx', 'ppt', 'odp']],
+  ['groupImages', ['jpg', 'png', 'webp', 'bmp', 'tiff', 'gif', 'heic', 'avif']],
+  ['groupVideo', ['mp4', 'mkv', 'avi', 'mov', 'webm', 'wmv']],
+  ['groupAudio', ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'opus', 'wma']],
+] as const
+
+/** Formatele pe grupe. Grupa formatului propus este prima. */
+function targetOptions(targets: string[], t: Translate) {
+  const groups = GROUPS.map(([label, members]) => ({
+    label: t(label),
+    options: targets
+      .filter((ext) => (members as readonly string[]).includes(ext))
+      .map((ext) => ({ value: ext, label: ext.toUpperCase() })),
+  })).filter((group) => group.options.length > 0)
+  const isFirst = (group: (typeof groups)[number]) =>
+    group.options.some((option) => option.value === targets[0])
+  return [...groups.filter(isFirst), ...groups.filter((group) => !isFirst(group))]
 }
 
 interface Props {
@@ -69,11 +99,12 @@ export function FileCard(props: Props) {
       <div className="card-row">
         <span className="card-icon">{ICONS[file.kind ?? 'unknown']}</span>
         <div className="card-name">
-          <strong title={file.path}>{file.name}</strong>
+          <strong title={file.sources ? undefined : file.path}>{file.name}</strong>
           <span>
             {file.ext && <Tag>{file.ext.toUpperCase()}</Tag>}
             {formatSize(file.size, language)}
           </span>
+          <span className="card-folder">{file.folder}</span>
         </div>
         {file.targets.length > 0 && (
           <>
@@ -84,7 +115,9 @@ export function FileCard(props: Props) {
                 value={target}
                 disabled={busy}
                 onChange={onTarget}
-                options={file.targets.map((ext) => ({ value: ext, label: ext.toUpperCase() }))}
+                options={targetOptions(file.targets, t)}
+                popupMatchSelectWidth={150}
+                listHeight={360}
               />
             </label>
             {busy ? (

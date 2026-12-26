@@ -17,8 +17,15 @@ end
 
 local PICTURES = { png = true, jpg = true, jpeg = true, gif = true, bmp = true, svg = true, webp = true, tif = true, tiff = true }
 
+-- Un fișier text nu poate conține imaginile din documentul original.
+local TEXT_ONLY = FORMAT:match("plain") or FORMAT:match("gfm") or FORMAT:match("commonmark")
+
 function Image(image)
-  if image.src:match("^data:image/") then
+  if image.src:match("^data:image/") or pandoc.mediabag.lookup(image.src) then
+    if TEXT_ONLY then
+      io.stderr:write("convertall: pictures lost\n")
+      return {}
+    end
     return nil
   end
   local path = image.src:gsub("%%(%x%x)", function(hex)

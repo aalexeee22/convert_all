@@ -19,11 +19,15 @@ analysis = Analysis(
         (str(root / "frontend" / "dist"), "interfata"),
         # Cu fișierele .py, ca să existe folderul docx/parts, prin care python-docx își caută șabloanele.
         *collect_data_files("docx", include_py_files=True),
-        (str(root / "backend/convertor/markdown.lua"), "convertor"),
+        (str(root / "backend/convertor/clean.lua"), "convertor"),
+        (str(root / "backend/convertor/from_pdf.lua"), "convertor"),
         (str(root / "backend/convertor/reference.docx"), "convertor"),
+        # Datele pentru recunoașterea textului, câte un fișier pentru fiecare limbă.
+        (str(root / "backend/convertor/tessdata"), "convertor/tessdata"),
+        *collect_data_files("pptx"),
     ],
     # Importate doar când e nevoie de ele, în procesul separat de conversie.
-    hiddenimports=["dxpdf", "pdf2docx", "docx"]
+    hiddenimports=["dxpdf", "pdf2docx", "docx", "pptx", "openpyxl", "pillow_heif"]
     + (["win32com.client", "pythoncom", "pywintypes"] if sys.platform == "win32" else []),
     excludes=["tkinter", "pytest"],
 )

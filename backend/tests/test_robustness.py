@@ -81,7 +81,7 @@ def test_strange_video_names(make_video, tmp_path, name):
 
 
 def test_unknown_and_missing_extensions():
-    for ext in ("", "exe", "zip", "jpg"):
+    for ext in ("", "exe", "zip", "psd"):
         assert kind_of(ext) is None and targets_for(ext) == []
 
 

@@ -36,12 +36,30 @@ ENCODE_AUDIO = {
     "avi": ["-c:a", "libmp3lame", "-b:a", "192k", "-ac", "2"],
     "wmv": ["-c:a", "wmav2", "-b:a", "192k", "-ac", "2"],
 }
-# Doar formate video adevărate. Listele de redare ar putea include alte fișiere de pe calculator.
+# Doar formate video, audio și GIF adevărate. Listele de redare ar putea include alte fișiere de pe calculator.
 SAFE_INPUT = [
     "-protocol_whitelist", "file",
     "-format_whitelist",
-    "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,m4v,h264,hevc,vc1,ogg",
+    "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,m4v,h264,hevc,vc1,ogg,"
+    "gif,mp3,wav,w64,flac,aac,aiff",
 ]
+# Codecurile audio care se copiază fără pierderi și cum se recodează restul.
+COPY_SOUND = {"mp3": "mp3", "m4a": "aac", "flac": "flac", "ogg": "vorbis", "opus": "opus", "wma": "wmav2"}
+ENCODE_SOUND = {
+    "mp3": ["-c:a", "libmp3lame", "-b:a", "256k", "-ac", "2"],
+    "wav": ["-c:a", "pcm_s16le"],
+    "m4a": ["-c:a", "aac", "-b:a", "256k", "-ac", "2"],
+    "flac": ["-c:a", "flac"],
+    "ogg": ["-c:a", "libvorbis", "-q:a", "6", "-ac", "2"],
+    "opus": ["-c:a", "libopus", "-b:a", "160k", "-ac", "2"],
+    "wma": ["-c:a", "wmav2", "-b:a", "192k", "-ac", "2", "-ar", "44100"],
+}
+WITH_COVER = ("mp3", "m4a", "flac")
+GIF_SECONDS = 30
+GIF_FILTER = (
+    "fps=12,scale='min(480,iw)':'min(480,ih)':force_original_aspect_ratio=decrease:flags=lanczos,"
+    "split[a][b];[a]palettegen[p];[b][p]paletteuse"
+)
 # Subtitrările text pot fi transformate, cele făcute din imagini încap doar în MKV.
 TEXT_SUBTITLES = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"}
 SUBTITLE_CODEC = {"mp4": "mov_text", "mov": "mov_text", "webm": "webvtt", "mkv": "copy"}
@@ -54,6 +72,7 @@ class MediaInfo:
     duration: float | None = None
     video: str | None = None
     pixel_format: str | None = None
+    cover: bool = False
     audio: list[str] = field(default_factory=list)
     subtitles: list[str] = field(default_factory=list)
     audio_languages: list[str] = field(default_factory=list)
@@ -81,7 +100,9 @@ def parse_info(text: str) -> MediaInfo:
         elif kind == "Subtitle":
             info.subtitles.append(codec)
             info.subtitle_languages.append(language or "und")
-        elif info.video is None and "(attached pic)" not in rest:
+        elif "(attached pic)" in rest:
+            info.cover = True
+        elif info.video is None:
             info.video = codec
             pixel = re.search(r", ((?:yuv|yuvj|rgb|bgr|gray|nv|gbr|pal)\w*)", rest)
             info.pixel_format = pixel.group(1) if pixel else None
@@ -192,6 +213,46 @@ def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
         if code == 0:
             if lost or chosen != subtitles:
                 on_warning({"code": "subtitles_lost", "params": {}})
+            return
+        problem = _explain(details)
+        if problem.code != "video_failed":
+            break
+    raise problem
+
+
+def to_gif(source: Path, dest: Path, on_progress, on_warning, cancel: threading.Event) -> None:
+    """GIF-urile lungi ar fi uriașe, deci intră doar primele secunde."""
+    info = probe(source)
+    if info.video is None:
+        raise ConversionError("no_video")
+    duration = min(info.duration or GIF_SECONDS, GIF_SECONDS)
+    args = ["-map", "0:V:0", "-t", str(GIF_SECONDS), "-vf", GIF_FILTER, "-loop", "0"]
+    code, details = _run(source, dest, args, duration, on_progress, cancel)
+    if code != 0:
+        raise _explain(details)
+    if info.duration and info.duration > GIF_SECONDS + 0.5:
+        on_warning({"code": "gif_shortened", "params": {"seconds": GIF_SECONDS}})
+
+
+def extract_audio(source: Path, dest: Path, target: str, on_progress, cancel: threading.Event,
+                  clean_metadata: bool = True) -> None:
+    """Prima pistă audio. Melodiile își păstrează titlul, artistul și coperta."""
+    info = probe(source)
+    if not info.audio:
+        raise ConversionError("no_audio")
+    sound = ["-map", "0:a:0"]
+    encode = ENCODE_SOUND[target]
+    attempts = [[*sound, *encode]]
+    if info.audio[0] == COPY_SOUND.get(target):
+        attempts.insert(0, [*sound, "-c:a", "copy"])
+    if info.video is None and info.cover and target in WITH_COVER:
+        cover = ["-map", "0:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"]
+        attempts = [[*args, *cover] for args in attempts] + attempts[-1:]
+    if info.video and clean_metadata:
+        attempts = [[*args, "-map_metadata", "-1"] for args in attempts]
+    for args in attempts:
+        code, details = _run(source, dest, args, info.duration, on_progress, cancel)
+        if code == 0:
             return
         problem = _explain(details)
         if problem.code != "video_failed":

@@ -3,12 +3,13 @@
 import logging
 import os
 import queue
+import re
 import threading
 import uuid
 from contextlib import suppress
 from pathlib import Path
 
-from . import documents, markdown, settings, video
+from . import documents, router
 from .errors import Cancelled, ConversionError, storage_problem
 from .formats import kind_of, targets_for
 
@@ -16,11 +17,12 @@ log = logging.getLogger(__name__)
 
 
 def free_path(folder: Path, stem: str, ext: str) -> Path:
-    """Un nume liber: raport.pdf, apoi raport (1).pdf și tot așa."""
-    path = folder / f"{stem}.{ext}"
+    """Un nume liber: raport.pdf, apoi raport (1).pdf și tot așa. Folderele nu au extensie."""
+    ending = f".{ext}" if ext else ""
+    path = folder / f"{stem}{ending}"
     number = 1
     while path.exists():
-        path = folder / f"{stem} ({number}).{ext}"
+        path = folder / f"{stem} ({number}){ending}"
         number += 1
     return path
 
@@ -36,8 +38,16 @@ class JobQueue:
         self._thread.start()
 
     def add(self, job_id: str, source: str, target: str, folder: str | None) -> None:
+        self._put(job_id, [source], target, folder, None)
+
+    def merge(self, job_id: str, sources: list[str], name: str, folder: str | None) -> None:
+        """Mai multe imagini într-un singur PDF."""
+        self._put(job_id, sources, "pdf", folder, name)
+
+    def _put(self, job_id, sources: list[str], target: str, folder: str | None, name: str | None) -> None:
         self._cancels[job_id] = threading.Event()
-        self._queue.put((job_id, Path(source), target, Path(folder) if folder else None))
+        paths = [Path(source) for source in sources]
+        self._queue.put((job_id, paths, target, Path(folder) if folder else None, name))
 
     def cancel(self, job_id: str) -> None:
         event = self._cancels.get(job_id)
@@ -56,10 +66,10 @@ class JobQueue:
             job = self._queue.get()
             if job is None:
                 return
-            job_id, source, target, folder = job
+            job_id, sources, target, folder, name = job
             cancel = self._cancels[job_id]
             try:
-                self._run(job_id, source, target, folder, cancel)
+                self._run(job_id, sources, target, folder, name, cancel)
             except Cancelled:
                 self._emit(job_id, status="cancelled")
             except ConversionError as error:
@@ -76,14 +86,20 @@ class JobQueue:
     def _emit(self, job_id: str, **data) -> None:
         self._on_event({"jobId": job_id, **data})
 
-    def _run(self, job_id, source: Path, target: str, folder: Path | None, cancel) -> None:
+    def _run(self, job_id, sources: list[Path], target: str, folder: Path | None,
+             name: str | None, cancel) -> None:
         if cancel.is_set():
             raise Cancelled
-        if not source.is_file():
-            raise ConversionError("missing_source")
-        ext = source.suffix[1:].lower()
-        if target not in targets_for(ext):
-            raise ConversionError("unsupported", source=ext.upper(), target=target.upper())
+        merged = name is not None
+        source = sources[0]
+        for path in sources:
+            if not path.is_file():
+                raise ConversionError("missing_source")
+            ext = path.suffix[1:].lower()
+            if target not in targets_for(ext) or merged and kind_of(ext) != "image":
+                raise ConversionError("unsupported", source=ext.upper(), target=target.upper())
+        if merged:
+            name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")[:80] or "PDF"
         folder = folder or source.parent
         if not folder.is_dir():
             raise ConversionError("missing_folder")
@@ -104,22 +120,17 @@ class JobQueue:
             # Aflăm din start dacă putem scrie în folder.
             partial.touch()
             partial.unlink()
-            if kind_of(ext) == "video":
-                video.convert(source, partial, target, on_progress, warnings.append, cancel,
-                              clean_metadata=settings.load()["clean_metadata"])
-            elif kind_of(ext) == "markdown":
-                markdown.convert(source, partial, target, on_progress, warnings.append, cancel,
-                                 self._engines)
+            if merged:
+                router.merge_images(sources, partial, on_progress, warnings.append, cancel)
             else:
-                documents.convert(
-                    source, partial, target, on_progress, warnings.append, cancel,
-                    documents.engines_for(ext, target, self._engines),
-                )
-            output = free_path(folder, source.stem, target)
+                router.convert(source, partial, target, on_progress, warnings.append, cancel,
+                               self._engines)
+            # Mai multe pagini sau foi ajung într-un folder.
+            output = free_path(folder, name or source.stem, "" if partial.is_dir() else target)
             os.rename(partial, output)
         finally:
             with suppress(OSError):  # de exemplu, un disc blocat la scriere
-                partial.unlink(missing_ok=True)
+                documents.remove(partial)
         self.outputs.add(str(output))
         self._emit(job_id, status="done", output=str(output), outputName=output.name,
                    warnings=warnings)

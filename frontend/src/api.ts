@@ -3,10 +3,13 @@ import type { Problem } from './i18n'
 export interface SourceFile {
   path: string
   name: string
+  folder: string
   ext: string
   size: number
-  kind: 'pdf' | 'document' | 'markdown' | 'video' | null
+  kind: 'pdf' | 'document' | 'text' | 'sheet' | 'slides' | 'image' | 'audio' | 'video' | null
   targets: string[]
+  /** Doar pentru cardul care unește mai multe imagini. */
+  sources?: string[]
 }
 
 export interface JobEvent {
@@ -31,6 +34,7 @@ interface BackendApi {
   pick_files(supportedLabel: string, allLabel: string): Promise<SourceFile[]>
   pick_folder(): Promise<string | null>
   convert(jobId: string, path: string, target: string, folder: string | null): Promise<void>
+  merge_images(jobId: string, paths: string[], name: string, folder: string | null): Promise<void>
   cancel(jobId: string): Promise<void>
   open_result(path: string): Promise<boolean>
   reveal_result(path: string): Promise<boolean>

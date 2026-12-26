@@ -13,10 +13,12 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
+from docx.text.paragraph import Paragraph
 from pdf2docx import Converter
 from pdf2docx.layout import Blocks as layout_blocks
 from pdf2docx.text.Lines import Lines
 
+from . import ocr
 from .errors import ConversionError
 
 # Buline din fonturile Symbol și Wingdings, care altfel apar ca pătrățele.
@@ -200,6 +202,84 @@ def _fix_bullets(document) -> None:
     visit(document)
 
 
+def _fix_colors(document) -> None:
+    """pdf2docx scrie culoarea liniilor ca în HTML, iar motorul inclus nu o acceptă."""
+    for name in ("color", "fill"):
+        for element in document.element.body.xpath(f"//*[starts-with(@w:{name}, '#')]"):
+            element.set(qn(f"w:{name}"), element.get(qn(f"w:{name}"))[1:])
+
+
+def _run_size(run) -> tuple[int, int]:
+    """Mărimea literelor, în jumătăți de punct, și câte litere sunt."""
+    size = run.find(f"{qn('w:rPr')}/{qn('w:sz')}")
+    text = "".join(node.text or "" for node in run.iter(qn("w:t"))).strip()
+    return (int(float(size.get(qn("w:val")))), len(text)) if size is not None else (0, 0)
+
+
+def _split_title(paragraph, limit: float) -> None:
+    """pdf2docx poate lipi un titlu de textul de sub el. Le desparte după mărimea literelor."""
+    children = [child for child in paragraph if child.tag != qn("w:pPr")]
+    letters = 0
+    for index, child in enumerate(children):
+        size, count = _run_size(child) if child.tag == qn("w:r") else (0, 1)
+        if count and size < limit:
+            break
+        letters += count
+    else:
+        return
+    if not 3 <= letters <= 150:
+        return
+    title = OxmlElement("w:p")
+    if paragraph.pPr is not None:
+        title.append(deepcopy(paragraph.pPr))
+    for child in children[:index]:
+        title.append(child)
+    paragraph.addprevious(title)
+    for br in list(title.iter(qn("w:br"))):
+        if not any(node.text for node in br.itersiblings(qn("w:t"))) and br.getparent() is title[-1]:
+            br.getparent().remove(br)
+
+
+def _mark_headings(document) -> None:
+    """Rândurile scurte, cu litere mai mari decât restul, devin titluri. Aspectul nu se schimbă."""
+    amounts = Counter()
+    for run in document.element.body.iter(qn("w:r")):
+        size, count = _run_size(run)
+        if count:
+            amounts[size] += count
+    if not amounts:
+        return
+    body = amounts.most_common(1)[0][0]
+    # Doar paragrafele din pagină, nu și cele din tabele.
+    for paragraph in document.element.body.findall(qn("w:p")):
+        _split_title(paragraph, body * 1.15)
+    candidates = []
+    for paragraph in document.element.body.findall(qn("w:p")):
+        sizes = [size for size, count in map(_run_size, paragraph.iter(qn("w:r"))) if count]
+        if sizes:
+            candidates.append((Paragraph(paragraph, document), min(sizes)))
+    found = [
+        (paragraph, size) for paragraph, size in candidates
+        if size >= body * 1.15 and len(paragraph.text) <= 150
+        and any(letter.isalpha() for letter in paragraph.text)
+        and paragraph._p.find(f".//{qn('w:drawing')}") is None
+    ]
+    levels: dict[int, int] = {}
+    biggest = level = 0
+    for size in sorted({size for _, size in found}, reverse=True):
+        if size < biggest * 0.9 or not level:  # diferențele mici nu înseamnă alt nivel
+            biggest, level = size, min(level + 1, 4)
+        levels[size] = level
+    for paragraph, size in found:
+        style = document.styles[f"Heading {levels[size]}"]
+        # Fără culorile și spațierile stilului: documentul arată ca PDF-ul.
+        for properties in (style.element.rPr, style.element.pPr):
+            for child in list(properties if properties is not None else []):
+                if child.tag != qn("w:outlineLvl"):
+                    properties.remove(child)
+        paragraph.style = style
+
+
 def _fix_links(document) -> None:
     """pdf2docx pune linkurile unde Word și LibreOffice nu le văd, iar textul lor dispare."""
     for link in list(document.element.body.iter(qn("w:hyperlink"))):
@@ -259,7 +339,10 @@ def convert(source: str, dest: str, on_progress, on_warning) -> None:
         pdf = converter.fitz_doc
         if pdf.needs_pass:
             raise ConversionError("password_pdf")
-        if not any(page.get_text().strip() for page in pdf):
+        recognised, _ = ocr.recognise(pdf, on_progress)
+        if recognised:
+            on_warning({"code": "ocr", "params": {}})
+        elif not any(page.get_text().strip() for page in pdf):
             on_warning({"code": "scanned", "params": {}})
         header = footer = []
         with suppress(Exception):  # fără ele, documentul rămâne corect, doar mai simplu
@@ -271,6 +354,8 @@ def convert(source: str, dest: str, on_progress, on_warning) -> None:
     document = Document(dest)
     _fix_bullets(document)
     _fix_links(document)
+    _fix_colors(document)
+    _mark_headings(document)
     # Celelalte secțiuni moștenesc antetul și subsolul primeia.
     first = document.sections[0]
     if header:
@@ -282,6 +367,8 @@ def convert(source: str, dest: str, on_progress, on_warning) -> None:
             section.header_distance = Pt(min(item.distance for item in header))
         if footer:
             section.footer_distance = Pt(min(item.distance for item in footer))
+    # Altfel, autorul ar fi „python-docx”.
+    document.core_properties.author = document.core_properties.comments = ""
     document.save(dest)
     if progress.failed_pages:
         pages = ", ".join(map(str, sorted(progress.failed_pages)))

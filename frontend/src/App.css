@@ -152,6 +152,10 @@ main {
   font-size: 12px;
 }
 
+.card-name .card-folder {
+  overflow-wrap: anywhere;
+}
+
 .card-target {
   display: flex;
   align-items: center;
@@ -223,5 +227,9 @@ footer {
 
 .help-note {
   margin: 20px 0 0;
+  color: #5b6475;
+}
+
+.ant-select-dropdown .ant-select-item-group {
   color: #5b6475;
 }

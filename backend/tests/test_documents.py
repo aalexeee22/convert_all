@@ -66,9 +66,9 @@ def test_falls_back_to_next_engine(docx_file):
 
 
 def test_old_formats_need_an_office(tmp_path):
-    source = tmp_path / "a.rtf"
-    source.write_text("{\\rtf1 a}")
-    assert documents.engines_for("rtf", "pdf", ["dxpdf"]) == []
+    source = tmp_path / "a.doc"
+    source.write_bytes(b"x")
+    assert documents.engines_for("doc", "pdf", ["dxpdf"]) == []
     with pytest.raises(ConversionError, match="needs_office"):
         run(source, "pdf", [])
 
@@ -128,7 +128,7 @@ def test_word_of_the_user_is_never_closed(monkeypatch, tmp_path, started, open_d
     pids = iter([{1}, {1} | started])
     monkeypatch.setattr(worker, "_pids", lambda image: next(pids))
     conn = types.SimpleNamespace(send=lambda item: None)
-    worker._word(conn, "a.docx", str(tmp_path / "a.pdf"), "pdf")
+    worker.ENGINES["word"](conn, "a.docx", str(tmp_path / "a.pdf"), "pdf")
     assert app.calls == expected
     assert app.DisplayAlerts == alerts
 

@@ -1,4 +1,5 @@
 import {
+  FilePdfOutlined,
   FolderOutlined,
   InboxOutlined,
   PlusOutlined,
@@ -34,18 +35,21 @@ function App({ language, onLanguage }: Props) {
 
   const addFiles = useCallback((files: SourceFile[]) => {
     setItems((all) => {
-      const known = new Set(all.map((item) => item.file.path))
-      const added = files
-        .filter((file) => !known.has(file.path))
-        .map((file) => ({
-          id: crypto.randomUUID(),
-          file,
-          target: file.targets[0] ?? null,
-          jobId: null,
-          job: null,
-        }))
-      return [...all, ...added]
+      // Cele adăugate acum ajung sus, chiar dacă erau deja în listă.
+      const known = new Map(all.map((item) => [item.file.path, item]))
+      const added = files.map(
+        (file) =>
+          known.get(file.path) ?? {
+            id: crypto.randomUUID(),
+            file,
+            target: file.targets[0] ?? null,
+            jobId: null,
+            job: null,
+          },
+      )
+      return [...added, ...all.filter((item) => !added.includes(item))]
     })
+    if (files.length) window.scrollTo({ top: 0 })
   }, [])
 
   useEffect(() => {
@@ -134,7 +138,33 @@ function App({ language, onLanguage }: Props) {
     if (!item.target) return
     const jobId = crypto.randomUUID()
     update(item.id, { jobId, job: null })
-    await (await backend()).convert(jobId, item.file.path, item.target, folder)
+    const api = await backend()
+    if (item.file.sources) {
+      await api.merge_images(jobId, item.file.sources, item.file.name.replace(/\.pdf$/, ''), folder)
+    } else {
+      await api.convert(jobId, item.file.path, item.target, folder)
+    }
+  }
+
+  const images = items.filter((item) => item.file.kind === 'image' && !item.file.sources)
+
+  /** Un card nou care unește imaginile din listă, în ordinea în care apar. */
+  const mergeImages = () => {
+    const names = images.map((item) => item.file.name)
+    const file: SourceFile = {
+      path: crypto.randomUUID(),
+      name: `${t('mergedName')}.pdf`,
+      folder: t('mergedFrom', { names: names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '') }),
+      ext: '',
+      size: images.reduce((total, item) => total + item.file.size, 0),
+      kind: 'pdf',
+      targets: ['pdf'],
+      sources: images.map((item) => item.file.path),
+    }
+    const item: Item = { id: crypto.randomUUID(), file, target: 'pdf', jobId: null, job: null }
+    setItems((all) => [item, ...all])
+    window.scrollTo({ top: 0 })
+    return convert(item)
   }
 
   const cancel = async (item: Item) => {
@@ -147,6 +177,7 @@ function App({ language, onLanguage }: Props) {
     if (!found) message.error(t('resultMissing'))
   }
 
+  const wordEngine = engines?.find((engine) => engine !== 'excel' && engine !== 'powerpoint')
   const waiting = items.filter((item) => item.target && !item.jobId && item.job?.status !== 'done')
 
   return (
@@ -219,12 +250,17 @@ function App({ language, onLanguage }: Props) {
             </Button>
           )}
         </div>
+        {images.length > 1 && (
+          <Button icon={<FilePdfOutlined />} onClick={mergeImages}>
+            {t('mergeImages', { count: images.length })}
+          </Button>
+        )}
         {waiting.length > 1 && (
           <Button type="primary" onClick={() => waiting.forEach(convert)}>
             {t('convertAll', { count: waiting.length })}
           </Button>
         )}
-        {items.some((item) => item.file.kind === 'video') && (
+        {items.some((item) => item.file.kind === 'video' || item.file.kind === 'image') && (
           <Checkbox
             className="clean"
             checked={cleanMetadata}
@@ -235,8 +271,8 @@ function App({ language, onLanguage }: Props) {
         )}
         {engines && (
           <p className="engines">
-            {engines.length > 1
-              ? t('engineUsed', { engine: engineName(t, engines[0]) })
+            {wordEngine && wordEngine !== 'dxpdf'
+              ? t('engineUsed', { engine: engineName(t, wordEngine) })
               : t('noOffice')}
           </p>
         )}

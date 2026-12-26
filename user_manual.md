@@ -1,63 +1,90 @@
 # Manual de utilizare: Convert All
 
-Convert All schimbă formatul fișierelor tale, de exemplu din PDF în Word sau din AVI în MP4. Merge fără internet, iar fișierele tale rămân pe calculator.
+Convert All schimbă formatul fișierelor, de exemplu din PDF în Word, din poze în PDF sau din video în MP3. Aplicația funcționează fără internet, iar fișierele rămân pe calculator.
 
-## Cum deschizi aplicația
+## Pornirea aplicației
 
-Dă dublu click pe iconița **Convert All** de pe desktop: un pătrat albastru cu două săgeți albe.
+Faceți dublu clic pe iconița **Convert All** de pe desktop: un pătrat albastru cu două săgeți albe.
 
-**Nu ai iconița?** Deschide folderul **ConvertAll** și dă dublu click pe **Pune iconita pe desktop**. Nu muta și nu șterge folderul după aceea, pentru că iconița nu va mai funcționa.
+**Dacă iconița lipsește:** deschideți folderul **ConvertAll** și faceți dublu clic pe **Pune iconita pe desktop**. Folderul nu trebuie mutat sau șters după aceea, pentru că iconița nu va mai funcționa.
 
-**Apare „Windows protected your PC”?** Windows afișează mesajul pentru aplicații pe care nu le cunoaște. Dacă ai primit aplicația de la cineva de încredere, apasă **More info**, apoi **Run anyway**.
+**Dacă apare „Windows protected your PC”:** Windows afișează mesajul pentru aplicațiile pe care nu le cunoaște. Dacă aplicația provine de la o persoană de încredere, apăsați **More info**, apoi **Run anyway**.
 
-## Cum convertești un fișier
+## Conversia unui fișier
 
-1. **Trage fișierul** în fereastră. Poți și să apeși pe zona mare din mijloc și să îl alegi. Merg și mai multe fișiere deodată.
-2. **Alege formatul nou** din lista de lângă numele fișierului.
-3. Apasă **Convertește**. Dacă ai mai multe fișiere, apasă **Convertește toate**, în josul ferestrei.
-4. Așteaptă mesajul verde **Gata**.
-5. Apasă **Deschide** ca să vezi rezultatul sau **Arată în folder** ca să îl găsești.
+1. **Trageți fișierul** în fereastră sau faceți clic pe zona mare pentru a-l selecta. Se pot adăuga mai multe fișiere deodată.
+2. **Alegeți noul format** din lista de lângă numele fișierului.
+3. Apăsați **Convertire**. Pentru mai multe fișiere, apăsați **Convertire toate**, în partea de jos a ferestrei.
+4. Așteptați mesajul verde **Finalizat**.
+5. Apăsați **Deschidere** pentru a vedea rezultatul sau **Afișare în folder** pentru a-l găsi.
 
-Fișierul original rămâne neschimbat.
+Fișierul original rămâne neschimbat. O conversie pornită se poate opri cu **Oprire**.
 
-## Ce poți converti
+Ultimele fișiere adăugate apar primele în listă. Sub numele fiecărui fișier este afișat folderul în care se află, util când două fișiere au același nume.
 
-| Ai un fișier | Îl poți transforma în |
+## Formate disponibile
+
+| Fișier original | Formate noi |
 |---|---|
-| PDF | Word (DOCX) |
-| Word (DOCX) | PDF |
-| DOC, RTF sau ODT | PDF sau DOCX |
-| Markdown (MD) | PDF, DOCX, TXT, HTML, RTF sau ODT |
-| Video: MP4, MKV, AVI, MOV, WEBM, WMV și altele | MP4, MKV, AVI, MOV, WEBM sau WMV |
+| PDF | Word și alte documente, Excel, PowerPoint, imagini |
+| Documente: DOCX, DOC, RTF, ODT, MD, TXT, HTML, EPUB | alte documente, PDF, Excel, PowerPoint, imagini |
+| Tabele: XLSX, XLS, ODS, CSV | alte tabele, PDF, documente, imagini |
+| Prezentări: PPTX, PPT, ODP | alte prezentări, PDF, documente, imagini |
+| Imagini: JPG, PNG, WEBP, BMP, TIFF, GIF, HEIC, AVIF | alte imagini, PDF, documente, Excel, PowerPoint |
+| Audio: MP3, WAV, M4A, FLAC, OGG, OPUS, WMA și altele | alte formate audio |
+| Video: MP4, MKV, AVI, MOV, WEBM, WMV și altele | alte formate video, GIF, audio |
 
-Nu știi ce format video să alegi? **MP4** merge pe aproape orice telefon, televizor sau calculator.
+Formatele DOC, XLS, PPT, ODS și ODP, precum și conversia din PowerPoint în PDF sau imagini, necesită Microsoft Office, LibreOffice sau WPS.
 
-## Unde se salvează fișierul nou
+### Recomandări
 
-Lângă fișierul original. Ca să alegi alt loc, apasă **Schimbă**, în josul ferestrei. Dacă există deja un fișier cu același nume, cel nou primește (1) la final.
+- **Poze de pe iPhone (HEIC):** JPG se deschide oriunde.
+- **Video:** MP4 funcționează pe aproape orice telefon, televizor sau calculator.
+- **Sunetul dintr-un video:** MP3.
+- **Clip scurt pentru mesaje:** GIF. Cuprinde primele 30 de secunde, fără sunet.
+- **PDF de editat:** DOCX păstrează cel mai bine aspectul.
+- **Citire pe telefon sau e-reader:** EPUB.
 
-## Datele ascunse din video
+### Mai multe imagini într-un singur PDF
 
-Videourile făcute cu telefonul pot conține locația și data filmării. Aplicația le șterge din fișierul nou. Dacă vrei să le păstrezi, scoate bifa **Șterge datele ascunse din video**, din josul ferestrei. Bifa apare după ce adaugi un video.
+1. Adăugați imaginile în fereastră.
+2. Apăsați **Un singur PDF din imagini**, în partea de jos.
 
-## Cum schimbi limba
+Paginile urmează ordinea din listă, de sus în jos.
 
-Apasă pe **Română**, în dreapta sus, și alege altă limbă: engleză, franceză, italiană sau turcă. Aplicația ține minte alegerea.
+### Rezultate cu mai multe fișiere
 
-## Ai o problemă?
+Un PDF cu mai multe pagini transformat în imagini devine un folder, cu câte o imagine pentru fiecare pagină. La fel, un Excel cu mai multe foi devine un folder cu câte un CSV pentru fiecare foaie.
 
-Apasă **Ajutor**, în dreapta sus. Când o conversie nu merge, apasă **Ce pot face?** de lângă mesaj și ajungi direct la explicație.
+### Text din imagini și din PDF scanat
 
-| Problema | Ce faci |
+Când alegeți un document pentru o imagine sau un PDF scanat, textul este recunoscut automat, în limba aplicației și în engleză. Pentru un document în franceză, italiană sau turcă, schimbați întâi limba aplicației. Rezultatul trebuie verificat, iar scrisul de mână nu este recunoscut.
+
+## Locul de salvare
+
+Fișierul nou se salvează lângă cel original. Pentru alt loc, apăsați **Modificare**, în partea de jos a ferestrei. Dacă există deja un fișier cu același nume, cel nou primește (1) la final.
+
+## Datele ascunse din video și imagini
+
+Videourile și pozele făcute cu telefonul pot conține locația și data. Aplicația le șterge din fișierul nou. Pentru a le păstra, debifați **Ștergerea datelor ascunse din video și imagini**. Opțiunea apare după adăugarea unui video sau a unei imagini.
+
+## Schimbarea limbii
+
+Faceți clic pe **Română**, în dreapta sus, și alegeți altă limbă: engleză, franceză, italiană sau turcă. Alegerea este păstrată la următoarea pornire.
+
+## Probleme frecvente
+
+Explicațiile se găsesc și în aplicație, la **Ajutor**. Când o conversie nu reușește, butonul **Detalii** de lângă mesaj deschide direct explicația potrivită.
+
+| Problema | Soluția |
 |---|---|
-| Documentul arată puțin diferit | Este normal la PDF în Word. Verifică listele, tabelele și partea de sus a paginilor. |
-| Nu pot edita textul din Word | PDF-ul este scanat, adică are poze cu text. Aplicația nu citește textul din poze. |
-| Fișierul are parolă | Deschide-l în programul lui, salvează o copie fără parolă și convertește copia. |
-| DOC, RTF sau ODT nu merg | Ai nevoie de Word, LibreOffice sau WPS pe calculator. LibreOffice este gratuit. După instalare, redeschide aplicația. |
-| O poză din Markdown a devenit link | Poza era pe internet, iar aplicația nu se conectează. Salveaz-o lângă fișier și folosește-o de acolo. |
-| Fișierul nu se salvează | Verifică dacă ai loc pe disc sau alege alt folder cu **Schimbă**. |
-| Apare o eroare | Vezi dacă originalul se deschide normal. Dacă da, închide-l și încearcă din nou. |
-| Videoul durează mult | Este normal la filme lungi. Lasă aplicația deschisă. Poți folosi calculatorul între timp. |
-| Subtitrarea a dispărut din video | Nu toate formatele o pot păstra, iar aplicația te anunță. Alege **MKV**. |
-
-Vrei să oprești o conversie? Apasă **Oprește**.
+| Documentul arată puțin diferit | Este normal la conversia din PDF. Verificați listele, tabelele și partea de sus a paginilor. |
+| Textul din imagini are greșeli | Folosiți o imagine clară și dreaptă și verificați limba aplicației. |
+| Fișierul are parolă | Deschideți-l în programul lui, salvați o copie fără parolă și convertiți copia. |
+| Un format Office nu este disponibil | Este necesar Microsoft Office, LibreOffice sau WPS. LibreOffice este gratuit. După instalare, redeschideți aplicația. |
+| „Documentul nu conține tabele” | În Excel și CSV ajung doar tabelele. Pentru text, alegeți DOCX sau TXT. |
+| O imagine din Markdown a devenit link | Imaginea era pe internet, iar aplicația nu se conectează. Salvați-o lângă fișier și folosiți-o de acolo. |
+| Fișierul nu se salvează | Verificați spațiul de pe disc sau alegeți alt folder cu **Modificare**. |
+| Apare o eroare | Verificați dacă originalul se deschide normal. Dacă da, închideți-l și încercați din nou. |
+| Conversia video durează mult | Este normal la filme lungi. Aplicația trebuie să rămână deschisă, dar calculatorul poate fi folosit. |
+| Subtitrarea lipsește din video | Nu toate formatele o pot păstra, iar aplicația afișează un avertisment. Alegeți **MKV**. |

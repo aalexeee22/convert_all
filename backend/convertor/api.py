@@ -20,6 +20,7 @@ def describe(path: str) -> dict:
     return {
         "path": str(file),
         "name": file.name,
+        "folder": str(file.parent),
         "ext": ext,
         "size": file.stat().st_size,
         "kind": kind_of(ext),
@@ -75,6 +76,10 @@ class Api:
 
     def convert(self, job_id: str, path: str, target: str, folder: str | None = None) -> None:
         self._jobs.add(job_id, path, target, folder)
+
+    def merge_images(self, job_id: str, paths: list[str], name: str, folder: str | None = None) -> None:
+        if paths:
+            self._jobs.merge(job_id, [str(path) for path in paths], str(name), folder)
 
     def cancel(self, job_id: str) -> None:
         self._jobs.cancel(job_id)

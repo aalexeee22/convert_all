@@ -10,8 +10,9 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import worker
+from . import pandoc, worker
 from .errors import Cancelled, ConversionError
+from .formats import kind_of
 from .processes import IS_WINDOWS, TIMEOUT_SECONDS, kill_tree, run_program
 
 
@@ -32,14 +33,15 @@ def _registry_value(root, path: str, name: str | None = None) -> str | None:
     return None
 
 
-def _has_word() -> bool:
+def _has_microsoft(engine: str) -> bool:
     if not IS_WINDOWS:
         return False
     import winreg
 
-    # WPS se poate înregistra în locul lui Word, deci verificăm ce program pornește de fapt.
-    server = _registry_value(winreg.HKEY_CLASSES_ROOT, rf"CLSID\{worker.WORD_CLSID}\LocalServer32")
-    return bool(server) and "winword" in server.lower()
+    # WPS se poate înregistra în locul lui Office, deci verificăm ce program pornește de fapt.
+    clsid, image = worker.MICROSOFT[engine]
+    server = _registry_value(winreg.HKEY_CLASSES_ROOT, rf"CLSID\{clsid}\LocalServer32")
+    return bool(server) and image.removesuffix(".EXE").lower() in server.lower()
 
 
 def _has_wps() -> bool:
@@ -72,10 +74,8 @@ def find_libreoffice() -> str | None:
 
 
 def installed_engines() -> list[str]:
-    """Motoarele pentru documente Word, în ordinea în care le încercăm."""
-    engines = []
-    if _has_word():
-        engines.append("word")
+    """Programele găsite, în ordinea în care le încercăm."""
+    engines = [engine for engine in worker.MICROSOFT if _has_microsoft(engine)]
     if find_libreoffice():
         engines.append("libreoffice")
     if _has_wps():
@@ -84,12 +84,41 @@ def installed_engines() -> list[str]:
     return engines
 
 
+# Ce program Microsoft deschide fiecare fel de document și ce poate salva.
+OFFICE = {
+    "document": ("word", ("pdf", "docx", "doc", "odt", "rtf")),
+    "sheet": ("excel", ("pdf", "xlsx", "xls", "ods")),
+    "slides": ("powerpoint", ("pdf", "pptx", "ppt", "odp")),
+}
+
+
 def engines_for(ext: str, target: str, installed: list[str]) -> list[str]:
-    if ext == "pdf":
-        return ["pdf2docx"]
-    if ext == "docx" and target == "pdf":
-        return installed
-    return [engine for engine in installed if engine != "dxpdf"]
+    """Motoarele care fac o conversie directă, în ordinea în care le încercăm."""
+    kind = kind_of(ext)
+    if kind == "image":
+        return ["images"]
+    if kind == "pdf":
+        return ["pdf2docx"] if target == "docx" else ["images"]
+    if ext == "csv":
+        return ["tables"] if target == "xlsx" else []
+    if ext == "docx" and target == "xlsx" or ext in ("xlsx", "xlsm") and target in ("csv", "html"):
+        return ["tables"]
+
+    engines = []
+    if kind in OFFICE and target in OFFICE[kind][1]:
+        allowed = {OFFICE[kind][0], "libreoffice", "wps"}
+        if target in ("odt", "ods", "odp"):
+            # WPS nu știe aceste formate și ar putea salva altul sub același nume.
+            allowed.remove("wps")
+        if ext == "docx" and target == "pdf":
+            allowed.add("dxpdf")
+        engines = [engine for engine in installed if engine in allowed]
+    if ext == "xlsm" and target == "xlsx":
+        engines.append("tables")
+    if ext in pandoc.READERS and target in pandoc.WRITERS:
+        # Fișierele RTF și ODT trec în Word cu programul Office, care păstrează mai bine aspectul.
+        engines.append("pandoc")
+    return engines
 
 
 def _run_libreoffice(source: Path, dest: Path, target: str, cancel: threading.Event) -> None:
@@ -111,12 +140,13 @@ def _run_libreoffice(source: Path, dest: Path, target: str, cancel: threading.Ev
         shutil.move(result, dest)
 
 
-def _run_worker(engine: str, source: Path, dest: Path, target: str,
+def run_worker(engine: str, source: Path | list[str], dest: Path, target: str,
                 on_progress, on_warning, cancel: threading.Event) -> None:
+    """Rulează o funcție din worker.py în alt proces, care poate fi oprit oricând."""
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     process = context.Process(
-        target=worker.run, args=(engine, sender, str(source), str(dest), target), daemon=True
+        target=worker.run, args=(engine, sender, source if isinstance(source, list) else str(source), str(dest), target), daemon=True
     )
     process.start()
     sender.close()
@@ -157,8 +187,8 @@ def _run_worker(engine: str, source: Path, dest: Path, target: str,
 
 
 def _is_encrypted(source: Path) -> bool:
-    """Un docx cu parolă nu mai este o arhivă zip, ci un fișier OLE."""
-    if source.suffix.lower() not in (".docx", ".docm"):
+    """Un docx, xlsx sau pptx cu parolă nu mai este o arhivă zip, ci un fișier OLE."""
+    if source.suffix.lower() not in (".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm"):
         return False
     with source.open("rb") as file:
         return file.read(4) == b"\xd0\xcf\x11\xe0"
@@ -166,21 +196,30 @@ def _is_encrypted(source: Path) -> bool:
 
 def _check_size(source: Path) -> None:
     """Un document mic se poate dezarhiva la mărimi care umplu memoria calculatorului."""
-    if not zipfile.is_zipfile(source):
+    # Un PDF sau o poză poate conține din întâmplare octeții unei arhive.
+    if kind_of(source.suffix[1:].lower()) in ("pdf", "image") or not zipfile.is_zipfile(source):
         return
     try:
         with zipfile.ZipFile(source) as archive:
             files = archive.infolist()
     except (zipfile.BadZipFile, NotImplementedError):
         raise ConversionError("cannot_open") from None
-    text = sum(file.file_size for file in files if file.filename.endswith((".xml", ".rels")))
+    text = sum(file.file_size for file in files if file.filename.endswith((".xml", ".rels", ".html", ".xhtml")))
     total = sum(file.file_size for file in files)
     if text > MAX_TEXT_BYTES or total > MAX_TOTAL_BYTES:
         raise ConversionError("too_large")
 
 
+def remove(path: Path) -> None:
+    """Un rezultat poate fi un fișier sau un folder cu mai multe pagini."""
+    if path.is_dir():
+        shutil.rmtree(path, ignore_errors=True)
+    else:
+        path.unlink(missing_ok=True)
+
+
 def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
-            cancel: threading.Event, engines: list[str]) -> str:
+            cancel: threading.Event, engines: list[str], from_pdf: bool = False, title: str = "") -> str:
     """Încearcă motoarele pe rând și întoarce numele celui care a reușit."""
     if _is_encrypted(source):
         raise ConversionError("password_document")
@@ -192,13 +231,15 @@ def convert(source: Path, dest: Path, target: str, on_progress, on_warning,
         try:
             if engine == "libreoffice":
                 _run_libreoffice(source, dest, target, cancel)
+            elif engine == "pandoc":
+                pandoc.convert(source, dest, target, on_warning, cancel, from_pdf, title)
             else:
-                _run_worker(engine, source, dest, target, on_progress, on_warning, cancel)
-            if not dest.is_file() or dest.stat().st_size == 0:
+                run_worker(engine, source, dest, target, on_progress, on_warning, cancel)
+            if not dest.exists() or dest.stat().st_size == 0:
                 raise ConversionError("no_output")
         except ConversionError as error:
-            dest.unlink(missing_ok=True)
-            if error.code in ("disk_full", "permission"):
+            remove(dest)
+            if error.code in ("disk_full", "permission", "too_large"):
                 raise  # alt motor ar avea aceeași problemă
             failures.append({"engine": engine, **error.as_dict()})
             continue

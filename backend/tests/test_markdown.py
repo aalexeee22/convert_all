@@ -4,8 +4,8 @@ import pytest
 from docx import Document
 from PIL import Image
 
-from convertor import markdown
-from convertor.formats import MARKDOWN_TARGETS
+from convertor import router
+from convertor.router import PANDOC_TARGETS
 
 from .test_documents import needs_libreoffice, pdf_text
 from .test_security import spy_server  # noqa: F401
@@ -24,8 +24,8 @@ Text **îngroșat** cu diacritice: ăâîșț ĂÂÎȘȚ.
 
 def run(source, target, engines=("dxpdf",)):
     dest = source.with_name(f"rezultat.{target}")
-    markdown.convert(source, dest, target, lambda n: None, lambda w: None, threading.Event(),
-                     list(engines))
+    router.convert(source, dest, target, lambda n: None, lambda w: None, threading.Event(),
+                   list(engines))
     return dest
 
 
@@ -37,7 +37,7 @@ def md_file(tmp_path):
     return path
 
 
-@pytest.mark.parametrize("target", MARKDOWN_TARGETS)
+@pytest.mark.parametrize("target", ["pdf", "pptx", *(t for t in PANDOC_TARGETS if t != "md")])
 def test_every_target(md_file, target):
     dest = run(md_file, target)
     assert dest.stat().st_size > 0
@@ -75,7 +75,7 @@ def test_windows_encodings(tmp_path, encoding):
     assert run(source, "txt").read_text("utf-8").strip() == "Pâine şi ţară"
 
 
-@pytest.mark.parametrize("target", MARKDOWN_TARGETS)
+@pytest.mark.parametrize("target", ["pdf", "pptx", *(t for t in PANDOC_TARGETS if t != "md")])
 def test_does_not_contact_the_network(tmp_path, spy_server, target):  # noqa: F811
     url, hits = spy_server
     source = tmp_path / "a.md"
@@ -130,7 +130,7 @@ def test_other_files_are_not_included(tmp_path):
 def test_missing_picture_is_not_an_error(tmp_path):
     source = tmp_path / "a.md"
     source.write_text("Salut ![lipsa](nu_exista.png)")
-    for target in MARKDOWN_TARGETS:
+    for target in ["pdf", "pptx", *(t for t in PANDOC_TARGETS if t != "md")]:
         assert run(source, target).stat().st_size > 0
 
 
